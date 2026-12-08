@@ -77,9 +77,9 @@ def _avisos(sesion: Any, codigo: CodigoAviso) -> list[Any]:
 # --- CA-D2.1: versión mínima 8.4 --------------------------------------------------------------
 
 
-def test_la_version_minima_es_8_4_y_la_ultima_conocida_9_2():
+def test_la_version_minima_es_8_4_y_la_ultima_conocida_9_3():
     assert VERSION_MINIMA == (8, 4)
-    assert cap.ULTIMA_VERSION_CONOCIDA == (9, 2)
+    assert cap.ULTIMA_VERSION_CONOCIDA == (9, 3)
 
 
 @pytest.mark.parametrize("texto", ["8.0", "8.0.4", "8.1", "8.2.4", "8.3", "8.3.9", "7.4-17"])
@@ -93,7 +93,7 @@ def test_ca_d2_1_1_8_0_a_8_3_se_rechazan_sin_hacer_ninguna_otra_peticion(servici
     assert [c.ruta for c in t.llamadas] == ["/version"]  # ni permisos, ni nodos, ni nada más
 
 
-@pytest.mark.parametrize("texto", ["8.4.0", "8.4.14", "9.0", "9.1", "9.2", "9.2.1"])
+@pytest.mark.parametrize("texto", ["8.4.0", "8.4.14", "9.0", "9.1", "9.2", "9.2.1", "9.3", "9.3.1"])
 def test_ca_d2_1_2_8_4_y_posteriores_conectan(servicio, texto):
     sesion, _ = _conectar(servicio, texto)
     assert sesion.capacidades.es_soportada()
@@ -112,7 +112,7 @@ def test_ca_d2_1_3_interpretar_version_devuelve_la_minima_con_advertencia():
     assert (version.mayor, version.menor) == (8, 4) and advertencia is True
 
 
-@pytest.mark.parametrize("texto", ["9.3", "9.3.1", "10.0"])
+@pytest.mark.parametrize("texto", ["9.4", "9.4.1", "10.0"])
 def test_ca_d2_1_4_una_version_futura_conecta_con_el_aviso_version_no_probada(servicio, texto):
     sesion, _ = _conectar(servicio, texto)
     (aviso,) = _avisos(sesion, CodigoAviso.VERSION_NO_PROBADA)
@@ -183,8 +183,8 @@ def test_es_rama_8(version, esperado):
 # --- CA-D2.3: selector de versión forzada y preferencias ------------------------------------------
 
 
-def test_ca_d2_3_1_las_versiones_conocidas_son_exactamente_8_4_9_0_9_1_y_9_2():
-    assert VERSIONES_CONOCIDAS == ((8, 4), (9, 0), (9, 1), (9, 2))
+def test_ca_d2_3_1_las_versiones_conocidas_son_exactamente_8_4_9_0_9_1_9_2_y_9_3():
+    assert VERSIONES_CONOCIDAS == ((8, 4), (9, 0), (9, 1), (9, 2), (9, 3))
     assert all(v >= (8, 4) for v in VERSIONES_CONOCIDAS)
 
 

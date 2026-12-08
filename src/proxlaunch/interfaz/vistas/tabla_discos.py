@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 
 from proxlaunch.interfaz.ayuda import ayuda
 from proxlaunch.interfaz.textos import texto_problema
+from proxlaunch.interfaz.textos_t import texto_tooltip_storage
 from proxlaunch.interfaz.vistas.campos import mensaje, poner_mensaje, poner_propiedad
 from proxlaunch.nucleo.arquitectura.modelos import Arquitectura
 from proxlaunch.nucleo.modelos.inventario import Storage
@@ -411,6 +412,9 @@ class TablaDiscos(QWidget):
         )
         for s in self._storages.values():
             f.storage.addItem(texto_storage(s), s.id)
+            aviso = texto_tooltip_storage(s)  # ZFS sin sparse: no se presenta como thin (RF-T2.8)
+            if aviso:
+                f.storage.setItemData(f.storage.count() - 1, aviso, Qt.ItemDataRole.ToolTipRole)
             if not s.activo:
                 cast(QStandardItemModel, f.storage.model()).item(f.storage.count() - 1).setEnabled(
                     False
@@ -515,6 +519,7 @@ class TablaDiscos(QWidget):
         """Formato automático en raw-only (CA-16.5) o elegible raw/qcow2 en dir/NFS."""
         previo = preferido if preferido is not None else f.formato.currentData()
         s = self._storages.get(str(f.storage.currentData() or ""))
+        f.storage.setToolTip(texto_tooltip_storage(s) if s is not None else "")
         permitidos = formatos_permitidos(s.tipo) if s is not None else (FormatoDisco.RAW,)
         f.formato.blockSignals(True)
         f.formato.clear()

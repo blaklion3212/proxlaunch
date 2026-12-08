@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 
 from proxlaunch.nucleo.arquitectura.deteccion import detectar_nodo, normalizar
@@ -18,6 +18,7 @@ from proxlaunch.nucleo.errores import CodigoError, ErrorProxLaunch
 from proxlaunch.nucleo.modelos.catalogo import CatalogoServidor
 from proxlaunch.nucleo.modelos.inventario import (
     Bridge,
+    ConfigStorage,
     Inventario,
     Nodo,
     RedVirtual,
@@ -146,6 +147,127 @@ def _leer_recursos_arquitectura(sesion: Sesion) -> dict[str, str | None] | None:
         return None
 
 
+def _leer_config_storages(
+    sesion: Sesion,
+) -> tuple[dict[str, ConfigStorage] | None, ErrorProxLaunch | None]:
+    """``GET /storage`` UNA vez (``sparse``, ``pool``, ``preallocation``). Nunca lanza (RF-T1.3).
+
+    Un fallo (403, 5xx, red) devuelve ``(None, error)``: los storages quedan con ``sparse=None``
+    (desconocido) y el error se guarda en el inventario.
+    """
+    try:
+        return sesion.cliente.config_storages(), None
+    except ErrorProxLaunch as e:
+        _log.warning("Sin lectura de la configuración de storages: %s", e.codigo)
+        return None, e
+    except Exception as e:  # lectura opcional: nunca rompe el descubrimiento
+        _log.warning("Fallo inesperado leyendo la configuración de storages: %s", type(e).__name__)
+        return None, ErrorProxLaunch(CodigoError.DESCONOCIDO, {}, type(e).__name__)
+
+
+def con_config_storages(
+    storages: Iterable[Storage], config: Mapping[str, ConfigStorage] | None
+) -> list[Storage]:
+    """``storages`` con ``sparse``, ``pool``, ``preallocation`` y ``portal`` de ``config`` por
+    ``id``; sin lectura o sin entrada del storage quedan como estaban (desconocido, nunca
+    «falso»)."""
+    if config is None:
+        return list(storages)
+    resultado: list[Storage] = []
+    for st in storages:
+        c = config.get(st.id)
+        resultado.append(
+            st
+            if c is None
+            else dataclasses.replace(
+                st,
+                sparse=c.sparse,
+                pool=c.pool,
+                preallocation=c.preallocation,
+                portal=c.portal,
+            )
+        )
+    return resultado
+
+
+def _con_config(
+    por_nodo: dict[str, tuple[Storage, ...]], config: dict[str, ConfigStorage] | None
+) -> dict[str, tuple[Storage, ...]]:
+    """Aplica la configuración del clúster a los storages de cada nodo."""
+    if config is None:
+        return por_nodo
+    return {nodo: tuple(con_config_storages(lista, config)) for nodo, lista in por_nodo.items()}
+
+
+def releer_config_storages(sesion: Sesion) -> dict[str, ConfigStorage] | None:
+    """``GET /storage`` otra vez (una petición) para notar cambios hechos fuera (RF-T4.8).
+
+    Nunca lanza: si la lectura falla devuelve ``None`` y quien llama conserva lo anterior.
+    """
+    config, _error = _leer_config_storages(sesion)
+    return config
+
+
+def conservar_config_storages(
+    nuevos: Iterable[Storage], previos: Iterable[Storage]
+) -> list[Storage]:
+    """``nuevos`` (releídos de un nodo sin ``GET /storage``) con ``sparse``, ``pool``,
+    ``preallocation`` y ``portal`` de los ``previos`` del mismo ``id``.
+
+    La recarga parcial de un nodo no vuelve a pedir la configuración del clúster: así no se
+    pierde lo leído en la conexión (un storage nuevo queda desconocido, ``None``).
+    """
+    por_id = {s.id: s for s in previos}
+    resultado: list[Storage] = []
+    for st in nuevos:
+        ant = por_id.get(st.id)
+        resultado.append(
+            st
+            if ant is None
+            else dataclasses.replace(
+                st,
+                sparse=ant.sparse,
+                pool=ant.pool,
+                preallocation=ant.preallocation,
+                portal=ant.portal,
+            )
+        )
+    return resultado
+
+
+def _proximo_vmid(sesion: Sesion) -> int | None:
+    """Próximo VMID libre; ``None`` si el rango de ``next-id`` está agotado (9.3).
+
+    Un rango agotado no es un fallo de la conexión: se deja un aviso (sin duplicarlo) y la
+    interfaz sigue funcionando; el error real aparecerá al elegir o reservar un número.
+    """
+    sesion.avisos[:] = [a for a in sesion.avisos if a.codigo != CodigoAviso.VMID_RANGO_AGOTADO]
+    try:
+        return sesion.cliente.proximo_vmid()
+    except ErrorProxLaunch as e:
+        if e.codigo != CodigoError.VMID_RANGO_AGOTADO:
+            raise
+        _log.warning("El rango de next-id del clúster está agotado")
+        params = {k: v for k, v in e.params.items() if k in ("lower", "upper")}
+        sesion.avisos.append(Aviso(CodigoAviso.VMID_RANGO_AGOTADO, params))
+        return None
+
+
+def actualizar_config_storages(inv: Inventario, config: Mapping[str, ConfigStorage]) -> bool:
+    """Aplica ``config`` (``GET /storage`` recién leído) a TODOS los storages de ``inv``, en
+    el sitio. Devuelve ``True`` si cambió algo que afecta a la clasificación de los discos
+    (``sparse``, ``pool``, ``preallocation`` o ``portal``)."""
+    cambio = False
+    for almacen in (inv.storages, inv.storages_todos):
+        for nodo, lista in almacen.items():
+            nuevos = tuple(con_config_storages(lista, config))
+            cambio = cambio or nuevos != lista
+            almacen[nodo] = nuevos
+    inv.config_storages = dict(config)
+    inv.error_config_storages = None
+    return cambio
+
+
 def descubrir(sesion: Sesion) -> Inventario:
     """Descubre nodos, storages, bridges y el próximo VMID (RF-11).
 
@@ -157,7 +279,7 @@ def descubrir(sesion: Sesion) -> Inventario:
     sesion.avisos[:] = [a for a in sesion.avisos if a.codigo != CodigoAviso.TOPOLOGIA_DEGRADADA]
     nodos = sesion.cliente.nodos()
     topologia = _topologia(sesion, nodos)
-    proximo_vmid = sesion.cliente.proximo_vmid()
+    proximo_vmid = _proximo_vmid(sesion)
 
     consultables = [n.nombre for n in topologia.nodos if n.en_linea]
     storages: dict[str, tuple[Storage, ...]] = {n.nombre: () for n in topologia.nodos}
@@ -213,6 +335,13 @@ def descubrir(sesion: Sesion) -> Inventario:
             # Falta el permiso en todos los nodos: es un problema global, no nodos caídos.
             raise permiso[0]
 
+    # 0.9.1: ``GET /storage`` UNA vez (cluster-wide), tras los storages por nodo.
+    config_storages, error_config_storages = (
+        _leer_config_storages(sesion) if consultables else (None, None)
+    )
+    storages = _con_config(storages, config_storages)
+    storages_todos = _con_config(storages_todos, config_storages)
+
     if errores:
         # Un nodo que falla se marca fuera de línea: así tampoco lo elige el modo Automático.
         topologia = dataclasses.replace(
@@ -240,6 +369,8 @@ def descubrir(sesion: Sesion) -> Inventario:
         storages_todos=storages_todos,
         arquitecturas=arquitecturas,
         recursos_arquitectura=recursos,
+        error_config_storages=error_config_storages,
+        config_storages=config_storages,
         catalogo=CatalogoServidor(
             permisos=permisos,
             pools=leer_pools(sesion.cliente, permisos),

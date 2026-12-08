@@ -48,12 +48,24 @@ from proxlaunch.interfaz.textos_d import (
     texto_hardware_cluster,
     texto_linea_experimental_arm,
 )
+from proxlaunch.interfaz.textos_t import (
+    lineas_ocupacion,
+    lineas_resumen_storages,
+    ordenes_de_avisos_sparse,
+    texto_boton_copiar_orden_sparse,
+    texto_casilla_sparse,
+    texto_casilla_sparse_accesible,
+    texto_motivo_casilla_sparse,
+    titulo_ocupacion_discos,
+    titulo_ocupacion_storages,
+)
 from proxlaunch.interfaz.vistas.campos import etiqueta, mensaje, poner_mensaje
 from proxlaunch.interfaz.vistas.detalles_tecnicos import DetallesTecnicos
 from proxlaunch.nucleo.cloudinit.modelos import TIPOS_SNIPPET, ConfigCloudInit, ModoTarjeta
 from proxlaunch.nucleo.errores import CodigoError, ErrorProxLaunch
 from proxlaunch.nucleo.lote.modelos import (
     COMPARTIDO,
+    REGLAS_SPARSE,
     AccionPeticion,
     ElementoPlan,
     Plan,
@@ -65,6 +77,8 @@ from proxlaunch.nucleo.lote.simulacion import avisos_de_simulacion
 from proxlaunch.nucleo.modelos.inventario import Inventario
 from proxlaunch.nucleo.modelos.origen import DetalleClon, DetalleImportacion, ModoClon
 from proxlaunch.nucleo.modelos.vm import ConfiguracionVM, OrigenSO
+from proxlaunch.nucleo.ocupacion.clasificacion import ocupacion_por_storage, ocupacion_vm
+from proxlaunch.nucleo.ocupacion.modelos import DiscoOcupacion
 
 _MAX_AVISOS_VISIBLES = 12
 
@@ -518,6 +532,57 @@ def texto_peticiones(sim: ResultadoSimulacion) -> str:
     return "\n\n".join(bloques)
 
 
+def _ocupacion_segura(e: ElementoPlan, inv: Inventario) -> tuple[DiscoOcupacion, ...]:
+    """Ocupación de los discos de una máquina del plan; si sus datos no valen, sin etiquetas."""
+    try:
+        return ocupacion_vm(e.cfg, inv)
+    except (AttributeError, TypeError, ValueError, KeyError, ErrorProxLaunch):
+        return ()
+
+
+def _nombres_cortos(elementos: list[ElementoPlan]) -> str:
+    """«a, b, c y 4 más» para encabezar un grupo de máquinas con los mismos discos."""
+    nombres = [e.nombre for e in elementos]
+    if len(nombres) <= 3:
+        return ", ".join(nombres)
+    return QCoreApplication.translate("ResumenLote", "{lista} y {n} más").format(
+        lista=", ".join(nombres[:3]), n=len(nombres) - 3
+    )
+
+
+def texto_ocupacion_del_plan(plan: Plan, inv: Inventario) -> str:
+    """Etiqueta de ocupación de cada disco de la plantilla/fila y resumen por almacenamiento
+    (0.9.1, RF-T3.5). Texto plano; vacío si el plan no crea ningún disco."""
+    por_maquina = [(e, _ocupacion_segura(e, inv)) for e in plan.elementos]
+    por_maquina = [(e, d) for e, d in por_maquina if d]
+    if not por_maquina:
+        return ""
+    grupos: dict[tuple[DiscoOcupacion, ...], list[ElementoPlan]] = {}
+    for e, discos in por_maquina:
+        grupos.setdefault(discos, []).append(e)
+    lineas = [titulo_ocupacion_discos() + ":"]
+    if len(grupos) == 1:
+        lineas.extend("• " + x for x in lineas_ocupacion(next(iter(grupos))))
+    else:
+        for discos, els in list(grupos.items())[:_MAX_AVISOS_VISIBLES]:
+            lineas.append(_nombres_cortos(els) + ":")
+            lineas.extend("  • " + x for x in lineas_ocupacion(discos))
+        if len(grupos) > _MAX_AVISOS_VISIBLES:
+            lineas.append(
+                QCoreApplication.translate(
+                    "ResumenLote",
+                    "… y %n configuraciones más",
+                    None,
+                    len(grupos) - _MAX_AVISOS_VISIBLES,
+                )
+            )
+    por_storage = ocupacion_por_storage(d for _e, d in por_maquina)
+    if por_storage:
+        lineas.append(titulo_ocupacion_storages() + ":")
+        lineas.extend("• " + x for x in lineas_resumen_storages(por_storage))
+    return "\n".join(lineas)
+
+
 def texto_origen_del_plan(plan: Plan) -> str:
     """Cómo se creará cada máquina: ISO, disco importado o plantilla (RF-O29, CA-O18.8, CA-O23.4).
 
@@ -632,6 +697,7 @@ class ResumenLote(QWidget):
 
         self._totales = self._etiqueta_datos()
         self._origen = self._etiqueta_datos()
+        self._ocupacion = self._etiqueta_datos()
         self._opciones = self._etiqueta_datos()
         self._ips = self._etiqueta_datos()
         self._ips.setProperty("mono", True)
@@ -650,6 +716,15 @@ class ResumenLote(QWidget):
         )
         self.casilla_thin.hide()
         self.casilla_thin.toggled.connect(lambda _c: self._refrescar_botones())
+        # 0.9.1: casilla propia de V-T01/V-T02 (ZFS sin sparse), separada de la de sobreasignar.
+        self.casilla_sparse = QCheckBox()
+        self.casilla_sparse.setAccessibleName(texto_casilla_sparse_accesible())
+        self.casilla_sparse.hide()
+        self.casilla_sparse.toggled.connect(lambda _c: self._refrescar_botones())
+        self._ordenes_sparse: list[str] = []
+        self.boton_copiar_orden = QPushButton()
+        self.boton_copiar_orden.hide()
+        self.boton_copiar_orden.clicked.connect(self._copiar_ordenes_sparse)
         self._motivo = self._etiqueta_datos(secundario=True)
         self.detalles_peticiones = DetallesTecnicos()
 
@@ -740,6 +815,7 @@ class ResumenLote(QWidget):
             self.tabla,
             self._totales,
             self._origen,
+            self._ocupacion,
             self._opciones,
             self._ips,
             self._reparto,
@@ -750,6 +826,8 @@ class ResumenLote(QWidget):
             self._avisos,
             self._nota_nombres,
             self.casilla_thin,
+            self.casilla_sparse,
+            self.boton_copiar_orden,
             self._motivo,
             self._etiqueta_nodo,
             self.combo_nodo_reintento,
@@ -783,11 +861,14 @@ class ResumenLote(QWidget):
         for w in (
             self._simulacion_etiqueta,
             self._totales,
+            self._ocupacion,
             self._opciones,
             self._reparto,
             self._saltados,
             self._nota_nombres,
             self.casilla_thin,
+            self.casilla_sparse,
+            self.boton_copiar_orden,
             self._motivo,
             self.boton_reducir,
             self.boton_quitar_excedentes,
@@ -803,6 +884,7 @@ class ResumenLote(QWidget):
         poner_mensaje(self._avisos, None, aviso=True)
         self.detalles_peticiones.limpiar()
         self.casilla_thin.setChecked(False)
+        self.casilla_sparse.setChecked(False)
         self._refrescar_botones()
 
     def mostrar_selector_nodo(self, nodos: list[str], actual: str | None) -> None:
@@ -882,6 +964,9 @@ class ResumenLote(QWidget):
         self._nota_filas.setVisible(bool(total) and plan.definicion.es_por_filas)
         self._pintar_simulacion(simulacion)
         self._pintar_totales(plan)
+        texto_ocupacion = texto_ocupacion_del_plan(plan, inventario) if inventario else ""
+        self._ocupacion.setText(texto_ocupacion)
+        self._ocupacion.setVisible(bool(texto_ocupacion))
 
         errores = [p for p in plan.problemas if p.severidad == Severidad.ERROR]
         avisos = [p for p in plan.problemas if p.severidad != Severidad.ERROR]
@@ -908,6 +993,7 @@ class ResumenLote(QWidget):
 
         self.casilla_thin.setChecked(False)
         self.casilla_thin.setVisible(plan.requiere_confirmacion_thin)
+        self._pintar_sparse(plan)
         capacidad = plan.capacidad_maxima
         por_filas = plan.definicion.es_por_filas
         self.boton_reducir.setVisible(
@@ -921,6 +1007,24 @@ class ResumenLote(QWidget):
         else:
             self.detalles_peticiones.limpiar()
         self._refrescar_botones()
+
+    def _pintar_sparse(self, plan: Plan) -> None:
+        """Casilla y botón Copiar de V-T01/V-T02 (ZFS sin sparse); desmarcada en cada plan."""
+        sparse = [(p.regla, p.params) for p in plan.problemas if p.regla in REGLAS_SPARSE]
+        seguros = [x for c, prm in sparse if c == "V-T01" and (x := prm.get("storage", ""))]
+        dudosos = [x for c, prm in sparse if c == "V-T02" and (x := prm.get("storage", ""))]
+        self.casilla_sparse.setChecked(False)
+        self.casilla_sparse.setText(
+            texto_casilla_sparse(list(dict.fromkeys(seguros)), list(dict.fromkeys(dudosos)))
+        )
+        self.casilla_sparse.setVisible(plan.requiere_confirmacion_sparse)
+        self._ordenes_sparse = ordenes_de_avisos_sparse(sparse)
+        self.boton_copiar_orden.setText(texto_boton_copiar_orden_sparse(len(self._ordenes_sparse)))
+        self.boton_copiar_orden.setVisible(bool(self._ordenes_sparse))
+
+    def _copiar_ordenes_sparse(self) -> None:
+        """Copia al portapapeles, en texto plano, la orden para activar sparse."""
+        QApplication.clipboard().setText("\n".join(self._ordenes_sparse))
 
     def _pintar_simulacion(self, sim: ResultadoSimulacion | None) -> None:
         if sim is None:
@@ -1118,6 +1222,8 @@ class ResumenLote(QWidget):
             return False
         if self._bloqueo_crear:
             return False
+        if plan.requiere_confirmacion_sparse and not self.casilla_sparse.isChecked():
+            return False
         return not (plan.requiere_confirmacion_thin and not self.casilla_thin.isChecked())
 
     def _refrescar_botones(self) -> None:
@@ -1143,6 +1249,8 @@ class ResumenLote(QWidget):
                     "ResumenLote",
                     "Marca la casilla para confirmar que entiendes el riesgo de sobreasignar.",
                 )
+            elif plan.requiere_confirmacion_sparse and not self.casilla_sparse.isChecked():
+                motivo = texto_motivo_casilla_sparse()
         self._motivo.setText(motivo)
         self._motivo.setVisible(bool(motivo))
         self.boton_crear.setToolTip(motivo)
@@ -1175,6 +1283,7 @@ class ResumenLote(QWidget):
         partes.append(self.tabla.texto(solo_seleccion=False))
         for w in (
             self._totales,
+            self._ocupacion,
             self._opciones,
             self._ips,
             self._reparto,

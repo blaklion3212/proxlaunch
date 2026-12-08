@@ -467,7 +467,7 @@ class DialogoPlantillaImagen(QDialog):
         self.campo_nombre.textEdited.connect(self._al_editar_nombre)
         self.spin_vmid = QSpinBox()
         self.spin_vmid.setRange(100, 999_999_999)
-        self.spin_vmid.setValue(max(100, self._inv.proximo_vmid))
+        self.spin_vmid.setValue(max(100, self._inv.vmid_sugerido))
         self.spin_vmid.setAccessibleName(self.tr("Número de la máquina (VMID)"))
         self.spin_vmid.valueChanged.connect(self._cambio)
         self.spin_sockets = QSpinBox()

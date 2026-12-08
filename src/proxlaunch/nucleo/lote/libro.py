@@ -22,6 +22,8 @@ from proxlaunch.nucleo.lote.modelos import (
     MotivoNoEnviada,
     Plan,
 )
+from proxlaunch.nucleo.modelos.inventario import Inventario
+from proxlaunch.nucleo.ocupacion.ordenes import ReservaVM
 from proxlaunch.nucleo.red.modelos import TarjetaFinal
 
 # Avisos de la espera de IP (RF-B3.5): nunca hacen fallar la MV ni pausan el lote.
@@ -54,6 +56,11 @@ class Libro:
         self._cerrojo = threading.Lock()
         self._entradas: dict[int, EntradaLibro] = {e.vmid: EntradaLibro(e) for e in plan.elementos}
         self._orden: tuple[int, ...] = tuple(e.vmid for e in plan.elementos)
+        # 0.9.1: órdenes ZFS (``refreservation``) leídas de la config de cada MV creada
+        self._reservas: dict[int, tuple[ReservaVM, ...]] = {}
+        # Inventario con el que se ejecutó el lote (el ``sparse`` de ese momento manda, RF-T4.8):
+        # permite leer las reservas de una MV dudosa que se resuelve como creada más tarde.
+        self.inventario_reservas: Inventario | None = None
 
     # --- Lectura ----------------------------------------------------------------------
 
@@ -73,6 +80,11 @@ class Libro:
         """Copia consistente de todas las entradas, en el orden del plan."""
         with self._cerrojo:
             return tuple(self._entradas[v] for v in self._orden)
+
+    def reservas(self) -> tuple[ReservaVM, ...]:
+        """Reservas ZFS de las MVs creadas, en el orden del plan (sin quitar las deshechas)."""
+        with self._cerrojo:
+            return tuple(r for v in self._orden for r in self._reservas.get(v, ()))
 
     def contadores(self) -> dict[EstadoMV, int]:
         """Cantidad de MVs por estado (solo los estados presentes)."""
@@ -205,6 +217,16 @@ class Libro:
                 avisos if avisos else actual.avisos,
                 red_final,
             )
+
+    def registrar_reservas(self, vmid: int, reservas: tuple[ReservaVM, ...]) -> None:
+        """Guarda las reservas ZFS de una MV creada (0.9.1); ``()`` las borra."""
+        with self._cerrojo:
+            if vmid not in self._entradas:
+                return
+            if reservas:
+                self._reservas[vmid] = reservas
+            else:
+                self._reservas.pop(vmid, None)
 
     def registrar_ip(self, vmid: int, resultado: ResultadoIp) -> EntradaLibro | None:
         """Anota el resultado de la espera de IP (RF-B3.5, DT-B8).

@@ -103,7 +103,7 @@ GUION = textwrap.dedent(
             for i in range(k)
         )
         catalogo = [("datos", "dir", False), ("lv", "lvmthin", False), ("nfs", "nfs", True),
-                    ("zfs", "zfspool", False), ("bloque", "lvm", False)]
+                    ("zfs", "rbd", False), ("bloque", "lvm", False)]  # 0.9.1: zfspool ya no es thin
         storages = {}
         for n in nodos:
             lst = []

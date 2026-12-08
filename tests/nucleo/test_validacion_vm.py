@@ -1,5 +1,7 @@
 """Reglas V-01 a V-17 y V-20 de la configuración de la MV (sección 4 de los requisitos)."""
 
+import dataclasses
+
 import pytest
 
 from proxlaunch.nucleo.modelos import (
@@ -468,8 +470,15 @@ def test_v14_en_thin_solo_advierte(hacer_cfg, inv, caps, con_codigo):
     assert avisos[0].severidad == Severidad.AVISO
 
 
-def test_v14_zfspool_tambien_es_thin(hacer_cfg, inv, caps, con_codigo):
+def test_v14_zfspool_solo_es_thin_con_sparse(hacer_cfg, inv, caps, con_codigo):
+    """0.9.1: ``zfspool`` es thin únicamente con ``sparse`` activo (sin él, o ilegible, es V-14)."""
     cfg = hacer_cfg(discos=[Disco("zfs1", 201)])
+    problemas = validar_vm(cfg, inv, caps)  # ``sparse`` desconocido en el inventario de pruebas
+    assert con_codigo(problemas, "V-14")
+    assert con_codigo(problemas, "V-14.thin") == []
+    inv.storages["pve1"] = tuple(
+        dataclasses.replace(s, sparse=True) if s.id == "zfs1" else s for s in inv.storages["pve1"]
+    )
     problemas = validar_vm(cfg, inv, caps)
     assert con_codigo(problemas, "V-14") == []
     assert con_codigo(problemas, "V-14.thin")

@@ -18,7 +18,9 @@ from PySide6.QtWidgets import (
 from proxlaunch.interfaz.textos import texto_etapa
 from proxlaunch.interfaz.vistas.campos import poner_propiedad
 from proxlaunch.interfaz.vistas.detalles_tecnicos import DetallesTecnicos
+from proxlaunch.interfaz.vistas.panel_reservas import PanelReservas
 from proxlaunch.nucleo.modelos.tarea import Desenlace, Etapa
+from proxlaunch.nucleo.ocupacion.ordenes import ReservaVM
 
 ETAPAS = (Etapa.VALIDANDO, Etapa.ENVIANDO, Etapa.CREANDO, Etapa.COMPROBANDO, Etapa.LISTO)
 # Un clon añade la etapa «Ajustando» (etiquetas, procesadores, memoria, disco) antes de terminar.
@@ -118,6 +120,7 @@ class PanelProgreso(QGroupBox):
         self.boton_seguir.clicked.connect(self.seguir_esperando)
         self.boton_comprobar.clicked.connect(self.comprobar_ahora)
         self.boton_volver.clicked.connect(self.volver)
+        self.panel_reservas = PanelReservas()  # 0.9.1: órdenes ZFS de la máquina creada
         fila_upid = QHBoxLayout()
         fila_upid.addWidget(self._upid, 1)
         fila_upid.addWidget(self._copiar)
@@ -141,6 +144,7 @@ class PanelProgreso(QGroupBox):
         capa.addWidget(self._upid_titulo)
         capa.addLayout(fila_upid)
         capa.addWidget(self.detalles)
+        capa.addWidget(self.panel_reservas)
         capa.addLayout(fila_botones)
         self.reiniciar()
 
@@ -159,6 +163,7 @@ class PanelProgreso(QGroupBox):
         self._mensaje.hide()
         self.establecer_upid(None)
         self.detalles.limpiar()
+        self.panel_reservas.limpiar()
         self._botones(False, False, False, False)
 
     def _botones(self, otra: bool, seguir: bool, comprobar: bool, volver: bool) -> None:
@@ -243,6 +248,10 @@ class PanelProgreso(QGroupBox):
             desenlace in (Desenlace.OK, Desenlace.CON_AVISOS, Desenlace.PARCIAL)
         )
 
+    def mostrar_reservas(self, reservas: tuple[ReservaVM, ...]) -> None:
+        """Bloque «Discos que reservan todo su tamaño» de la máquina creada (RF-T4.7)."""
+        self.panel_reservas.establecer(reservas)
+
     def ofrecer_sin_etiquetas(self, visible: bool) -> None:
         """Muestra «Crear sin etiquetas» (el servidor rechazó la etiqueta de una sola máquina)."""
         self.boton_sin_etiquetas.setVisible(visible)
@@ -262,6 +271,7 @@ class PanelProgreso(QGroupBox):
         poner_propiedad(self._mensaje, "aviso", False)
         self._mensaje.setText(texto)
         self._mensaje.show()
+        self.panel_reservas.limpiar()  # un nuevo intento o un deshacer: las órdenes ya no valen
         self._botones(False, False, False, False)
 
     @property

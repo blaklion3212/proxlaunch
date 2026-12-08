@@ -10,6 +10,7 @@ from collections import Counter
 from collections.abc import Callable, Sequence
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from dataclasses import replace
+from typing import Any
 
 from proxlaunch import __version__ as VERSION_APP
 from proxlaunch.nucleo.arquitectura.modelos import arquitectura_efectiva
@@ -50,6 +51,8 @@ from proxlaunch.nucleo.modelos.catalogo import DetallePlantilla
 from proxlaunch.nucleo.modelos.inventario import Inventario, VMRemota
 from proxlaunch.nucleo.modelos.origen import DetalleClon
 from proxlaunch.nucleo.modelos.vm import ConfiguracionVM, OrigenSO
+from proxlaunch.nucleo.ocupacion.avisos import avisos_sparse
+from proxlaunch.nucleo.ocupacion.clasificacion import ocupacion_vm
 from proxlaunch.nucleo.opciones.modelos import ContextoNotas, OpcionesLote
 from proxlaunch.nucleo.opciones.notas import usuario_para_notas
 from proxlaunch.nucleo.opciones.preparacion import aplicar_opciones_lote, preparar_elemento
@@ -62,7 +65,8 @@ from proxlaunch.nucleo.validacion import Severidad as SeveridadM1
 from proxlaunch.nucleo.validacion import validar_vm
 
 # Reglas de M1 que el espacio acumulado del lote (V-L09/V-L10) ya cubre y supera.
-_REGLAS_M1_SUBSUMIDAS = frozenset({"V-14", "V-14.thin"})
+# V-T01/V-T02 (ZFS sin ``sparse``) se calculan una vez por storage con todo el lote.
+_REGLAS_M1_SUBSUMIDAS = frozenset({"V-14", "V-14.thin", "V-T01", "V-T02"})
 # V-D05 la emite ``validar_arquitectura`` por MV y ``avisos_arquitectura`` una vez por nodo: en el
 # plan solo cuenta la segunda (sin duplicados). V-D33 se evalúa aparte con la cantidad del lote.
 _REGLAS_D_APARTE = frozenset({"V-D05", "V-D33"})
@@ -124,7 +128,7 @@ def validar_definicion(
             )
         )
     elif _es_entero(n) and automaticas >= 1:
-        primero = inicio if inicio is not None else inv.proximo_vmid
+        primero = inicio if inicio is not None else inv.vmid_sugerido
         if _es_entero(primero) and primero + automaticas - 1 > VMID_MAXIMO:
             p.append(
                 Problema(
@@ -449,7 +453,12 @@ def _avisos_nombres_existentes(
 
 def _problema_de_m1(pm: ProblemaM1, indice: int) -> Problema:
     """Convierte un problema de validación de formulario (M1 / V-O) en uno del lote."""
-    sev = Severidad.ERROR if pm.severidad == SeveridadM1.ERROR else Severidad.AVISO
+    if pm.severidad == SeveridadM1.ERROR:
+        sev = Severidad.ERROR
+    elif pm.severidad == SeveridadM1.AVISO_CONFIRMABLE:
+        sev = Severidad.AVISO_CONFIRMABLE
+    else:
+        sev = Severidad.AVISO
     return Problema(pm.codigo, sev, pm.campo, dict(pm.params), indice)
 
 
@@ -731,6 +740,11 @@ def construir_plan(
                 for p in p_espacio
             ]
     problemas.extend(p_espacio)
+    # 0.9.1: V-T01/V-T02, una entrada por storage ZFS sin ``sparse`` donde nace algún disco.
+    problemas.extend(
+        Problema(a.codigo, Severidad.AVISO_CONFIRMABLE, "discos", a.params)
+        for a in avisos_sparse([(e.nodo, ocupacion_vm(e.cfg, inv)) for e in elementos], inv)
+    )
 
     if vms_visibles is not None:
         problemas.extend(_avisos_nombres_existentes(elementos, vms_visibles))
@@ -775,6 +789,28 @@ def construir_plan(
 
 
 # --- Planificador (con E/S) ----------------------------------------------------------
+
+
+def params_v03_de_vmid(cliente: Any, vmid: int) -> dict[str, str] | None:
+    """``None`` si el VMID está libre o los parámetros del problema V-03 si no lo está.
+
+    Ocupado: ``{}``; «usado antes» (9.3): ``{"motivo": "usado_antes"}``; fuera del rango que
+    permite el clúster: ``motivo="fuera_de_politica"`` con ``limite`` y ``lower``/``upper``.
+    Cualquier otro error de la consulta se propaga.
+    """
+    try:
+        leer = getattr(cliente, "estado_vmid", None)
+        if leer is None:  # cliente sin ``estado_vmid`` (dobles de prueba): solo libre u ocupado
+            return None if cliente.vmid_libre(vmid) else {}
+        resultado = leer(vmid)
+    except ErrorProxLaunch as e:
+        if e.codigo != CodigoError.VMID_FUERA_DE_POLITICA:
+            raise
+        extra = {k: x for k, x in e.params.items() if k in ("limite", "lower", "upper")}
+        return {"motivo": "fuera_de_politica", **extra}
+    if resultado == "libre":
+        return None
+    return {"motivo": "usado_antes"} if resultado == "usado_antes" else {}
 
 
 class Planificador:
@@ -823,7 +859,9 @@ class Planificador:
         Raises:
             ErrorProxLaunch: ``LOTE_VMIDS_INSUFICIENTES`` (E-L02) si la ventana no alcanza;
                 cualquier error de red de la consulta aborta sin plan parcial; un VMID
-                nunca se da por libre sin confirmarlo.
+                nunca se da por libre sin confirmarlo. ``VMID_FUERA_DE_POLITICA`` (9.3,
+                ``next-id`` con ``enforce``) también aborta: el candidato no está «ocupado»,
+                está fuera del rango del clúster, y seguir escaneando la ventana no sirve.
         """
         if cantidad < 1:
             return [], []
@@ -885,23 +923,67 @@ class Planificador:
                     futuro.cancel()
                 raise
 
+    def _estado_vmids(self, vmids: Sequence[int]) -> dict[int, dict[str, str] | None]:
+        """Estado de cada VMID: ``None`` si está libre o los parámetros del problema V-03.
+
+        Ocupado: ``{}``; «usado antes» (9.3): ``{"motivo": "usado_antes"}``; fuera del rango que
+        permite el clúster: ``motivo="fuera_de_politica"`` con ``limite`` y ``lower``/``upper``.
+        Un VMID fuera de política solo afecta a su fila; otro error de red aborta sin resultado
+        parcial.
+        """
+        unicos = sorted(set(vmids))
+        if not unicos:
+            return {}
+        cliente = self._sesion.cliente
+
+        with ThreadPoolExecutor(max_workers=MAX_CONSULTAS_SIMULTANEAS) as pool:
+            futuros = {v: pool.submit(params_v03_de_vmid, cliente, v) for v in unicos}
+            try:
+                return {v: futuros[v].result() for v in unicos}
+            except BaseException:
+                for futuro in futuros.values():
+                    futuro.cancel()
+                raise
+
+    def _reservar_automaticos(
+        self, inicio: int, cantidad: int, *, excluir: frozenset[int] = frozenset()
+    ) -> tuple[list[int], list[int]]:
+        """``reservar_vmids`` para la reserva automática de un lote: si el clúster rechaza un
+        candidato por su política (``next-id`` con ``enforce``), el error es del lote («no hay N
+        números libres dentro del rango»), no un «elige uno más bajo» de un VMID suelto."""
+        try:
+            return self.reservar_vmids(inicio, cantidad, excluir=excluir)
+        except ErrorProxLaunch as e:
+            if e.codigo != CodigoError.VMID_FUERA_DE_POLITICA:
+                raise
+            params = {"n": str(cantidad), "inicio": str(inicio)}
+            params.update({k: x for k, x in e.params.items() if k in ("lower", "upper")})
+            raise ErrorProxLaunch(CodigoError.LOTE_VMIDS_FUERA_DE_POLITICA, params) from e
+
     def _vmids_por_filas(
         self, definicion: DefinicionLote, inv: Inventario
     ) -> tuple[list[int], list[int], list[Problema]]:
         """VMIDs de un lote por filas: los fijos se comprueban aparte y no se reasignan
-        (V-03 por fila si están ocupados); los demás se reservan excluyendo los fijos."""
+        (V-03 por fila si están ocupados, usados antes o fuera de la política del clúster); los
+        demás se reservan excluyendo los fijos."""
         filas = definicion.filas
         fijos = [f.vmid for f in filas if f.vmid is not None]
-        libres = self.comprobar_vmids(fijos)
+        estados = self._estado_vmids(fijos)
         problemas = [
-            Problema("V-03", Severidad.ERROR, "vmid", {"vmid": str(f.vmid)}, indice=i)
+            Problema(
+                "V-03",
+                Severidad.ERROR,
+                "vmid",
+                {"vmid": str(f.vmid), **(estados[f.vmid] or {})},
+                indice=i,
+            )
             for i, f in enumerate(filas)
-            if f.vmid is not None and not libres[f.vmid]
+            if f.vmid is not None and estados[f.vmid] is not None
         ]
         inicio = (
-            definicion.vmid_inicial if definicion.vmid_inicial is not None else inv.proximo_vmid
+            definicion.vmid_inicial if definicion.vmid_inicial is not None else inv.vmid_sugerido
         )
-        automaticos, saltados = self.reservar_vmids(
+        automaticos, saltados = self._reservar_automaticos(
             inicio, len(filas) - len(fijos), excluir=frozenset(fijos)
         )
         siguiente = iter(automaticos)
@@ -977,9 +1059,11 @@ class Planificador:
             extra.extend(ocupados)
         else:
             inicio = (
-                definicion.vmid_inicial if definicion.vmid_inicial is not None else inv.proximo_vmid
+                definicion.vmid_inicial
+                if definicion.vmid_inicial is not None
+                else inv.vmid_sugerido
             )
-            vmids, saltados = self.reservar_vmids(inicio, definicion.cantidad)
+            vmids, saltados = self._reservar_automaticos(inicio, definicion.cantidad)
 
         try:
             visibles: list[VMRemota] | None = self._sesion.cliente.vms_visibles()

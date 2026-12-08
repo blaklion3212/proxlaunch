@@ -144,7 +144,7 @@ def _conectar(servicio, texto):
     return servicio.conectar(perfil_basico(), TOKEN)
 
 
-@pytest.mark.parametrize("texto", ["9.3", "9.3.1", "10.0", "10.1.2", "11.0"])
+@pytest.mark.parametrize("texto", ["9.4", "9.4.1", "10.0", "10.1.2", "11.0"])
 def test_version_mayor_que_la_ultima_conocida_añade_el_aviso(servicio, texto):
     sesion = _conectar(servicio, texto)
     avisos = [a for a in sesion.avisos if a.codigo == CodigoAviso.VERSION_NO_PROBADA]
@@ -152,8 +152,8 @@ def test_version_mayor_que_la_ultima_conocida_añade_el_aviso(servicio, texto):
     assert avisos[0].params["version"] == texto
 
 
-@pytest.mark.parametrize("texto", ["8.4", "8.4.1", "9.0", "9.1.5", "9.2", "9.2.1"])
-def test_versiones_8_4_a_9_2_no_llevan_el_aviso(servicio, texto):
+@pytest.mark.parametrize("texto", ["8.4", "8.4.1", "9.0", "9.1.5", "9.2", "9.2.1", "9.3", "9.3.1"])
+def test_versiones_8_4_a_9_3_no_llevan_el_aviso(servicio, texto):
     sesion = _conectar(servicio, texto)
     assert all(a.codigo != CodigoAviso.VERSION_NO_PROBADA for a in sesion.avisos)
 

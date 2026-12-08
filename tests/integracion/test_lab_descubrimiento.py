@@ -1,4 +1,4 @@
-"""Descubrimiento real: versión, topología, nodos, storages y bridges de PVE 9.2.
+"""Descubrimiento real: versión, topología, nodos, storages y bridges de PVE 9.3.
 
 Derivadas de RF-09, RF-11 y CA-11.x. Se contrastan con la verdad independiente que da
 ``pvesh``/``pvesm`` en el propio laboratorio.
@@ -21,9 +21,9 @@ pytestmark = pytest.mark.integracion
 GIB = 1024**3
 
 
-def test_version_92_y_capacidades(sesion_plc):
-    assert sesion_plc.version.texto.startswith("9.2.")
-    assert (sesion_plc.version.mayor, sesion_plc.version.menor) == (9, 2)
+def test_version_93_y_capacidades(sesion_plc):
+    assert sesion_plc.version.texto.startswith("9.3.")
+    assert (sesion_plc.version.mayor, sesion_plc.version.menor) == (9, 3)
 
 
 def test_servidor_individual_no_es_cluster(sesion_plc):
@@ -45,7 +45,7 @@ def test_nodo_trae_memoria_y_cpus_con_sys_audit(sesion_plc):
 def test_storages_con_images_y_sus_tipos(sesion_plc):
     inv = descubrir(sesion_plc)
     por_id = {s.id: s for s in inv.storages[lab.NODO]}
-    assert set(por_id) == {"local", "lab-lvmthin"}
+    assert set(por_id) == {"local", "lab-lvmthin", "lab-zfs", "lab-zfs-sparse"}
     local, thin = por_id["local"], por_id["lab-lvmthin"]
     assert (local.tipo, thin.tipo) == ("dir", "lvmthin")
     assert "images" in local.contenido and "images" in thin.contenido
@@ -88,7 +88,7 @@ def test_proximo_vmid_coincide_con_cluster_nextid(sesion_plc):
 
 def test_descubrir_nodo_individual(sesion_plc):
     storages, bridges = descubrir_nodo(sesion_plc, lab.NODO)
-    assert {s.id for s in storages} == {"local", "lab-lvmthin"}
+    assert {s.id for s in storages} == {"local", "lab-lvmthin", "lab-zfs", "lab-zfs-sparse"}
     assert {b.nombre for b in bridges} == {"vmbr0", "vmbr1"}
 
 
@@ -113,7 +113,12 @@ def test_descubrir_como_root_pam_tambien_funciona(entorno):
     try:
         inv = descubrir(s)
         assert inv.topologia.es_cluster is False
-        assert {st.id for st in inv.storages[lab.NODO]} == {"local", "lab-lvmthin"}
+        assert {st.id for st in inv.storages[lab.NODO]} == {
+            "local",
+            "lab-lvmthin",
+            "lab-zfs",
+            "lab-zfs-sparse",
+        }
         assert permisos_faltantes_detalle(s) == []
     finally:
         entorno.servicio.cerrar_sesion(s)

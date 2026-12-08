@@ -19,7 +19,12 @@ class CodigoError(StrEnum):
     SERVIDOR_NO_RESPONDE = "servidor_no_responde"
     NODO_NO_DISPONIBLE = "nodo_no_disponible"
     PERMISO_INSUFICIENTE = "permiso_insuficiente"
-    VMID_OCUPADO = "vmid_ocupado"
+    VMID_OCUPADO = "vmid_ocupado"  # params ``motivo="usado_antes"`` (PVE 9.3, next-id unique)
+    # PVE 9.3 (next-id con enforce): VMID fuera de [lower, upper); params vmid, limite, lower/upper.
+    VMID_FUERA_DE_POLITICA = "vmid_fuera_de_politica"
+    VMID_RANGO_AGOTADO = "vmid_rango_agotado"  # «unable to get any free VMID in range [L, U]»
+    VMID_NO_REGISTRADO = "vmid_no_registrado"  # «unable to record guest ID N as used» (9.3)
+    NODO_DESTINO_DESACTUALIZADO = "nodo_destino_desactualizado"  # identidad de invitado (9.3)
     SIN_ESPACIO = "sin_espacio"
     TAREA_TIEMPO_AGOTADO = "tarea_tiempo_agotado"
     ERROR_FORMATO = "error_formato"
@@ -32,6 +37,8 @@ class CodigoError(StrEnum):
     # --- Lotes (MVP 2, docs/requisitos/mvp2.md §7) ---
     LOTE_SIN_NODO_APTO = "lote_sin_nodo_apto"  # E-L01
     LOTE_VMIDS_INSUFICIENTES = "lote_vmids_insuficientes"  # E-L02
+    # 9.3: la reserva automática se sale del rango de ``next-id``; params n, inicio, lower/upper
+    LOTE_VMIDS_FUERA_DE_POLITICA = "lote_vmids_fuera_de_politica"
     LOTE_SIN_ESPACIO = "lote_sin_espacio"  # E-L04
     LOTE_ENVIO_INCIERTO = "lote_envio_incierto"  # E-L05
     LOTE_EXISTENCIA_INDETERMINADA = "lote_existencia_indeterminada"  # E-L06
@@ -163,3 +170,11 @@ class ErrorProxLaunch(Exception):
             f"ErrorProxLaunch(codigo={self.codigo!s}, params={self.params!r}, "
             f"detalle_tecnico={self.detalle_tecnico!r})"
         )
+
+
+def es_sesion_caducada(error: ErrorProxLaunch) -> bool:
+    """¿Hay que ofrecer volver a conectar? Sesión expirada o, con API Token, un 401 a mitad de
+    sesión (el transporte lo marca con ``token="1"``: puede haber caducado por política)."""
+    return error.codigo == CodigoError.SESION_EXPIRADA or (
+        error.codigo == CodigoError.CREDENCIALES_INVALIDAS and error.params.get("token") == "1"
+    )

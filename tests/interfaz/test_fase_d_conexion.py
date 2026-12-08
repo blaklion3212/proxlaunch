@@ -1,8 +1,8 @@
 """Conexión y versión en la interfaz de la fase D (RF-D2.1 a RF-D2.3).
 
 Derivadas de docs/requisitos/fase-d.md: CA-D2.2.1 a CA-D2.2.3 (aviso V-D02 una sola vez, no
-bloqueante), CA-D2.3.1 y CA-D2.3.2 (el selector de versión solo ofrece 8.4, 9.0, 9.1 y 9.2 y una
-versión forzada guardada anterior a 8.4 se descarta con V-D03), CA-D2.1.1 (texto de V-D01) y
+bloqueante), CA-D2.3.1 y CA-D2.3.2 (el selector de versión solo ofrece 8.4, 9.0, 9.1, 9.2 y 9.3 y
+una versión forzada guardada anterior a 8.4 se descarta con V-D03), CA-D2.1.1 (texto de V-D01) y
 CA-D2.4.2 (ningún texto presenta 8.0 a 8.3 como umbral). El lado núcleo de estas reglas lo cubre
 ``tests/nucleo/test_fase_d_version.py``.
 """
@@ -62,12 +62,12 @@ def con_version_8_2_guardada(deps):
 # --- CA-D2.3.1: el selector ---------------------------------------------------------------------
 
 
-def test_ca_d2_3_1_el_selector_lista_detectar_8_4_9_0_9_1_y_9_2_y_nada_de_8_0_a_8_3(crear):
+def test_ca_d2_3_1_el_selector_lista_detectar_8_4_9_0_9_1_9_2_y_9_3_y_nada_de_8_0_a_8_3(crear):
     d = crear()
     textos = [d.combo_version.itemText(i) for i in range(d.combo_version.count())]
-    assert textos == ["Detectada", "8.4", "9.0", "9.1", "9.2"]
+    assert textos == ["Detectada", "8.4", "9.0", "9.1", "9.2", "9.3"]
     datos = [d.combo_version.itemData(i) for i in range(d.combo_version.count())]
-    assert datos == [None, (8, 4), (9, 0), (9, 1), (9, 2)]
+    assert datos == [None, (8, 4), (9, 0), (9, 1), (9, 2), (9, 3)]
     assert tuple(datos[1:]) == tuple(VERSIONES_CONOCIDAS)
     for prohibida in ("8.0", "8.1", "8.2", "8.3"):
         assert prohibida not in textos

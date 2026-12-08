@@ -37,6 +37,30 @@ _RE_VMID_EXISTE = re.compile(
     r"|guest ID\s+(?P<vmid2>\d+)\s+is already in use",
     re.IGNORECASE,
 )
+# PVE 9.3: política ``next-id`` (``enforce``/``unique``) e identidad de invitado.
+_RE_VMID_BAJO_LIMITE = re.compile(
+    r"guest ID\s+(?P<vmid>\d+)\s+is below the lower boundary\s+(?P<lower>\d+)", re.IGNORECASE
+)
+_RE_VMID_SOBRE_LIMITE = re.compile(
+    r"guest ID\s+(?P<vmid>\d+)\s+is not below the upper boundary\s+(?P<upper>\d+)",
+    re.IGNORECASE,
+)
+_RE_VMID_USADO_ANTES = re.compile(r"guest ID\s+(?P<vmid>\d+)\s+was used before", re.IGNORECASE)
+_RE_RANGO_AGOTADO = re.compile(
+    r"unable to get any free VMID in range\s*\[\s*(?P<lower>\d+)\s*,\s*(?P<upper>\d+)\s*\]",
+    re.IGNORECASE,
+)
+# Nodo y versiones con una lista blanca de caracteres (texto del servidor, no confiable): lo que no
+# encaje no se interpola y el error cae en la clasificación genérica.
+_RE_NODO_IDENTIDAD = re.compile(
+    r"node\s+'(?P<nodo>[A-Za-z0-9._-]{1,64})'\s+runs Proxmox VE\s+"
+    r"(?P<version>[A-Za-z0-9._-]{1,64}?),?\s+keeping the guest identity requires\s+"
+    r"(?P<requerida>[A-Za-z0-9._-]{1,64})\s+or newer",
+    re.IGNORECASE,
+)
+_RE_VMID_NO_REGISTRADO = re.compile(
+    r"unable to record guest ID\s+(?P<vmid>\d+)\s+as used", re.IGNORECASE
+)
 _RE_SIN_ESPACIO = re.compile(
     r"out of (?:data )?space|insufficient free space|no space left", re.IGNORECASE
 )
@@ -171,6 +195,38 @@ def _clasificar_texto_fase_b(texto: str, detalle: str) -> ErrorProxLaunch | None
     return None
 
 
+def _clasificar_texto_politica_ids(texto: str, detalle: str) -> ErrorProxLaunch | None:
+    """Política ``next-id`` e identidad de invitado (9.3). ``None`` si no casa ninguna."""
+    m = _RE_VMID_BAJO_LIMITE.search(texto)
+    if m:
+        params = {"vmid": m.group("vmid"), "limite": "inferior", "lower": m.group("lower")}
+        return ErrorProxLaunch(CodigoError.VMID_FUERA_DE_POLITICA, params, detalle)
+    m = _RE_VMID_SOBRE_LIMITE.search(texto)
+    if m:
+        params = {"vmid": m.group("vmid"), "limite": "superior", "upper": m.group("upper")}
+        return ErrorProxLaunch(CodigoError.VMID_FUERA_DE_POLITICA, params, detalle)
+    m = _RE_VMID_USADO_ANTES.search(texto)
+    if m:
+        params = {"vmid": m.group("vmid"), "motivo": "usado_antes"}
+        return ErrorProxLaunch(CodigoError.VMID_OCUPADO, params, detalle)
+    m = _RE_RANGO_AGOTADO.search(texto)
+    if m:
+        params = {"lower": m.group("lower"), "upper": m.group("upper")}
+        return ErrorProxLaunch(CodigoError.VMID_RANGO_AGOTADO, params, detalle)
+    m = _RE_VMID_NO_REGISTRADO.search(texto)
+    if m:
+        return ErrorProxLaunch(CodigoError.VMID_NO_REGISTRADO, {"vmid": m.group("vmid")}, detalle)
+    m = _RE_NODO_IDENTIDAD.search(texto)
+    if m:
+        params = {
+            "nodo": m.group("nodo"),
+            "version": m.group("version"),
+            "requerida": m.group("requerida"),
+        }
+        return ErrorProxLaunch(CodigoError.NODO_DESTINO_DESACTUALIZADO, params, detalle)
+    return None
+
+
 def _clasificar_texto_origen(texto: str, detalle: str) -> ErrorProxLaunch | None:
     """Patrones del MVP 4 (clon, importación, subida y descarga). ``None`` si no casa ninguno."""
     if _RE_CLON_NO_COMPARTIDO.search(texto):
@@ -224,6 +280,9 @@ def _clasificar_texto(
     if nuevo is not None:
         return nuevo
     nuevo = _clasificar_texto_fase_b(texto, detalle)
+    if nuevo is not None:
+        return nuevo
+    nuevo = _clasificar_texto_politica_ids(texto, detalle)
     if nuevo is not None:
         return nuevo
 
@@ -280,6 +339,7 @@ def traducir_http(
     *,
     nodo: str | None = None,
     sesion_ticket: bool = False,
+    token: bool = False,
 ) -> ErrorProxLaunch:
     """Traduce una respuesta HTTP de error de Proxmox.
 
@@ -290,6 +350,8 @@ def traducir_http(
         nodo: nodo de la petición, si se conoce (para 595/596/597).
         sesion_ticket: ``True`` si la petición iba con ticket; un 401 significa entonces
             sesión expirada y no credenciales inválidas.
+        token: ``True`` si la petición iba con API Token; un 401 se marca con ``token="1"``
+            (puede haber caducado por la política de tokens del clúster, 9.3).
     """
     mensaje, errores = _analizar_cuerpo(cuerpo)
     # Se recorta antes de deduplicar: el message del cuerpo trae un \n final y la frase HTTP no.
@@ -303,7 +365,7 @@ def traducir_http(
         codigo = (
             CodigoError.SESION_EXPIRADA if sesion_ticket else CodigoError.CREDENCIALES_INVALIDAS
         )
-        return ErrorProxLaunch(codigo, {}, detalle)
+        return ErrorProxLaunch(codigo, {"token": "1"} if token else {}, detalle)
 
     if estado in ESTADOS_NODO_CAIDO:
         params = {"nodo": nodo} if nodo else {}

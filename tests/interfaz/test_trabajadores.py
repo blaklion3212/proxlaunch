@@ -223,11 +223,11 @@ def _sesion_con_cliente(cliente):
 
 
 def test_comprobar_vmid_libre_devuelve_none():
-    assert tr.comprobar_vmid(_sesion_con_cliente(_ClienteVmid({100})), 150) == (150, None)
+    assert tr.comprobar_vmid(_sesion_con_cliente(_ClienteVmid({100})), 150) == (150, None, None)
 
 
 def test_comprobar_vmid_ocupado_devuelve_el_siguiente():
-    assert tr.comprobar_vmid(_sesion_con_cliente(_ClienteVmid({100})), 100) == (100, "200")
+    assert tr.comprobar_vmid(_sesion_con_cliente(_ClienteVmid({100})), 100) == (100, "200", {})
 
 
 def test_comprobar_vmid_propaga_otros_errores():

@@ -41,6 +41,7 @@ from proxlaunch.interfaz.textos_b import (
 )
 from proxlaunch.interfaz.textos_c import lineas_fase_c_de_entrada
 from proxlaunch.interfaz.textos_d import lineas_fase_d_de_entrada, texto_linea_experimental_arm
+from proxlaunch.interfaz.textos_t import texto_bloque_reservas
 from proxlaunch.nucleo.agente.modelos import EstadoIp
 from proxlaunch.nucleo.archivos.csv_seguro import escribir_csv
 from proxlaunch.nucleo.archivos.escritura import escribir_atomico
@@ -651,6 +652,9 @@ def texto_informe(informe: InformeLote) -> str:
 
     if informe.rollback:
         lineas.extend(_lineas_deshacer(informe.rollback))
+
+    # 0.9.1: discos de ZFS sin sparse con las órdenes para el administrador (no va en el CSV).
+    lineas.extend(texto_bloque_reservas(informe.reservas))
 
     lineas.extend(_lineas_transferencias(informe))
 

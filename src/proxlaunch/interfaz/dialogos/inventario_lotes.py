@@ -101,7 +101,7 @@ from proxlaunch.interfaz.trabajadores import (
     leer_lotes_servidor,
     obtener_ips_inventario,
 )
-from proxlaunch.nucleo.errores import CodigoError, ErrorProxLaunch
+from proxlaunch.nucleo.errores import CodigoError, ErrorProxLaunch, es_sesion_caducada
 from proxlaunch.nucleo.inventario.agrupacion import filtrar_lotes
 from proxlaunch.nucleo.inventario.modelos import (
     DetalleLote,
@@ -979,7 +979,7 @@ class DialogoInventarioLotes(QDialog):
         self._previos.clear()
         self._poner_estado(texto_error(error), aviso=True)
         self._refrescar_botones()
-        if error.codigo == CodigoError.SESION_EXPIRADA:
+        if es_sesion_caducada(error):
             self.sesion_expirada.emit(error)
 
     # ------------------------------------------------------------------------------------
@@ -1192,5 +1192,5 @@ class DialogoInventarioLotes(QDialog):
         self.boton_detener.setEnabled(False)
         self._poner_estado(texto_error(error), aviso=True)
         self._refrescar_botones()
-        if error.codigo == CodigoError.SESION_EXPIRADA:
+        if es_sesion_caducada(error):
             self.sesion_expirada.emit(error)

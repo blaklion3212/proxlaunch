@@ -198,6 +198,8 @@ class FormularioVM(QWidget):
         self._motivo_nodo: MotivoNodo | None = None
         self._error_nodo: ErrorProxLaunch | None = None
         self._vmid_ocupado: tuple[int, str | None] | None = None
+        # Motivo de la comprobación en vivo (9.3): ``usado_antes`` o ``fuera_de_politica``.
+        self._vmid_extra: dict[str, str] = {}
         # Registro de widgets avanzados: (widget, condición extra de visibilidad).
         self._avanzados: list[tuple[QWidget, Callable[[], bool]]] = []
         # Storage de UEFI cargado de un lote o perfil que el nodo no tiene (CA-G04.3).
@@ -779,7 +781,7 @@ class FormularioVM(QWidget):
                     list(inv.storages.get(nodo_inicial, ())), self._recordado_mv
                 )
                 cfg = configuracion_por_defecto(
-                    inv.proximo_vmid,
+                    inv.vmid_sugerido,
                     "",
                     nodo_inicial,
                     storage_inicial,
@@ -790,7 +792,7 @@ class FormularioVM(QWidget):
                 self._aplicar_configuracion_interna(cfg, motivo, error)
             else:
                 if not self.fila_vmid.tocado:
-                    self.vmid.setText(str(inv.proximo_vmid))
+                    self.vmid.setText(str(inv.vmid_sugerido))
                 self._nodo_cargado = ""  # fuerza la recarga de recursos del nodo
                 self._nodo_sincronizado = ""
                 self._actualizar_nodo()
@@ -2040,7 +2042,7 @@ class FormularioVM(QWidget):
             n = int(self.vmid.text().strip())
         except ValueError:
             return
-        if self._inv is not None and n != self._inv.proximo_vmid:
+        if self._inv is not None and n != self._inv.vmid_sugerido:
             self.vmid_confirmado.emit(n)
 
     def _al_cambiar_cpu(self, *_args: object, fila: FilaCampo | None = None) -> None:
@@ -2175,14 +2177,20 @@ class FormularioVM(QWidget):
 
     # --- VMID -------------------------------------------------------------------------
 
-    def marcar_vmid_ocupado(self, vmid: int, siguiente: str | None) -> None:
+    def marcar_vmid_ocupado(
+        self, vmid: int, siguiente: str | None, extra: Mapping[str, str] | None = None
+    ) -> None:
+        """Marca V-03 para ``vmid``; ``extra`` trae el motivo (``usado_antes``, o
+        ``fuera_de_politica`` con ``limite`` y ``lower``/``upper``) para el texto específico."""
         self._vmid_ocupado = (vmid, siguiente)
+        self._vmid_extra = dict(extra or {})
         self.fila_vmid.marcar_tocado()
         self.cambiado.emit()
 
     def limpiar_vmid_ocupado(self) -> None:
         if self._vmid_ocupado is not None:
             self._vmid_ocupado = None
+            self._vmid_extra = {}
             self.cambiado.emit()
 
     def preparar_otra(self) -> None:
@@ -2205,7 +2213,7 @@ class FormularioVM(QWidget):
         if self._vmid_ocupado is not None:
             vmid, siguiente = self._vmid_ocupado
             if entero_o_cero(self.vmid.text()) == vmid:
-                params = {"vmid": str(vmid)}
+                params = {"vmid": str(vmid), **self._vmid_extra}
                 if siguiente:
                     params["siguiente"] = siguiente
                 extra.append(Problema("vmid", "V-03", Severidad.ERROR, params))

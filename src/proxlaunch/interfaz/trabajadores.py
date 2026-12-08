@@ -41,6 +41,7 @@ from proxlaunch.nucleo.lote.ajustes import reintentar_ajustes
 from proxlaunch.nucleo.lote.constantes import ETIQUETA_APP, PREFIJO_ETIQUETA_LOTE
 from proxlaunch.nucleo.lote.libro import Libro
 from proxlaunch.nucleo.lote.modelos import (
+    REGLAS_SPARSE,
     CandidatoRollback,
     DefinicionLote,
     ElementoPlan,
@@ -55,7 +56,7 @@ from proxlaunch.nucleo.lote.modelos import (
     Severidad,
 )
 from proxlaunch.nucleo.lote.motor import ControlLote, MotorLote, enlazar_espera
-from proxlaunch.nucleo.lote.planificador import Planificador
+from proxlaunch.nucleo.lote.planificador import Planificador, params_v03_de_vmid
 from proxlaunch.nucleo.lote.presupuesto import evaluar_espacio, uso_por_clave
 from proxlaunch.nucleo.lote.reconciliacion import config_en_creacion, tiene_etiqueta_del_lote
 from proxlaunch.nucleo.lote.rollback import InspeccionRollback, ServicioRollback
@@ -71,9 +72,13 @@ from proxlaunch.nucleo.modelos.catalogo import (
     Plantilla,
 )
 from proxlaunch.nucleo.modelos.conexion import PerfilConexion
-from proxlaunch.nucleo.modelos.inventario import Bridge, Inventario, Storage
+from proxlaunch.nucleo.modelos.inventario import Bridge, ConfigStorage, Inventario, Storage
 from proxlaunch.nucleo.modelos.tarea import Desenlace, Etapa, ResultadoCreacion
 from proxlaunch.nucleo.modelos.vm import ConfiguracionVM
+from proxlaunch.nucleo.ocupacion.avisos import avisos_sparse
+from proxlaunch.nucleo.ocupacion.clasificacion import ocupacion_vm
+from proxlaunch.nucleo.ocupacion.lectura import leer_reservas
+from proxlaunch.nucleo.ocupacion.ordenes import ReservaVM
 from proxlaunch.nucleo.opciones.modelos import ContextoNotas
 from proxlaunch.nucleo.origen.resolucion import NecesidadesCatalogo
 from proxlaunch.nucleo.origen.storages import con_recordado
@@ -96,6 +101,8 @@ from proxlaunch.nucleo.servicios.creacion import (
     ServicioCreacion,
 )
 from proxlaunch.nucleo.servicios.descubrimiento import (
+    con_config_storages,
+    conservar_config_storages,
     descubrir,
     descubrir_nodo_c,
     descubrir_nodo_d,
@@ -383,6 +390,50 @@ def descubrir_y_comprobar_permisos(sesion: Sesion) -> tuple[Inventario, list[str
     return inventario, permisos_faltantes(sesion, permisos=catalogo.permisos.rutas)
 
 
+def storages_previos(inv: Inventario | None) -> tuple[Storage, ...]:
+    """Todos los storages ya leídos (la configuración de ``sparse`` es del clúster, no del nodo)."""
+    if inv is None:
+        return ()
+    return tuple(
+        s for lista in (*inv.storages.values(), *inv.storages_todos.values()) for s in lista
+    )
+
+
+def conservar_config(
+    nuevos: Sequence[Any],
+    previos: Sequence[Storage],
+    config: Mapping[str, ConfigStorage] | None = None,
+) -> list[Any]:
+    """``nuevos`` (releídos de un nodo) con ``sparse``, ``pool``, ``preallocation`` y ``portal``.
+
+    La recarga de un nodo no vuelve a pedir ``GET /storage``, y sin esto un ZFS con sparse pasaría
+    a «no se pudo comprobar» (0.9.1). Manda ``config`` (lo leído de ``GET /storage``, guardado en
+    el inventario: así también un nodo que estaba caído en la conexión recupera su ``sparse``);
+    los storages que no estén ahí conservan lo de los ``previos`` (``conservar_config_storages``).
+    Solo toca los ``Storage``; sin ``previos`` ni ``config`` devuelve la misma lista.
+    """
+    if not previos and not config:
+        return list(nuevos)
+    sin_config = [s for s in nuevos if isinstance(s, Storage) and not (config and s.id in config)]
+    conservados = iter(conservar_config_storages(sin_config, previos) if previos else sin_config)
+    resultado: list[Any] = []
+    for s in nuevos:
+        if not isinstance(s, Storage):
+            resultado.append(s)
+        elif config and s.id in config:
+            resultado.append(con_config_storages([s], config)[0])
+        else:
+            resultado.append(next(conservados))
+    return resultado
+
+
+def leer_reservas_de_vm(
+    sesion: Sesion, cfg: ConfiguracionVM, inv: Inventario, nodo: str
+) -> tuple[ReservaVM, ...]:
+    """Órdenes ZFS de una máquina creada (config real, solo GET); ``()`` si no reserva (0.9.1)."""
+    return leer_reservas(sesion.cliente, cfg, inv, nodo)
+
+
 def recargar_nodo(
     sesion: Sesion, nodo: str, detectar: bool = True
 ) -> tuple[str, list[Storage], list[Bridge], list[Storage], RedesNodo, ArquitecturaNodo | None]:
@@ -394,6 +445,9 @@ def recargar_nodo(
     ``redes`` trae las VNets de SDN (la lectura es tolerante: un fallo queda en
     ``RedesNodo.error``) y ``arquitectura`` es ``None`` si no se pidió detectarla (``detectar`` en
     falso: la ya conocida se conserva, RNF-D4) o si ya la traía la lectura.
+
+    La ventana pasa ``todos`` y ``con_images`` por ``conservar_config`` con los storages que ya
+    tenía, para no perder ``sparse`` (0.9.1).
     """
     if detectar:
         con_images, todos, bridges, redes, arquitectura = descubrir_nodo_d(sesion, nodo)
@@ -628,15 +682,34 @@ def deshacer_inventario(
     )
 
 
-def comprobar_vmid(sesion: Sesion, vmid: int) -> tuple[int, str | None]:
-    """V-03: ``(vmid, None)`` si está libre o ``(vmid, siguiente_libre)`` si está ocupado."""
+def _siguiente_vmid_libre(sesion: Sesion) -> str | None:
+    """Próximo VMID libre; ``None`` si el rango de ``next-id`` está agotado (9.3)."""
+    try:
+        return str(sesion.cliente.proximo_vmid())
+    except ErrorProxLaunch as e:
+        if e.codigo != CodigoError.VMID_RANGO_AGOTADO:
+            raise
+        return None
+
+
+def comprobar_vmid(sesion: Sesion, vmid: int) -> tuple[int, str | None, dict[str, str] | None]:
+    """V-03: ``(vmid, None, None)`` si está libre o ``(vmid, siguiente_libre, extra)`` si no.
+
+    ``extra`` dice por qué (9.3): vacío = lo usa otra máquina; ``{"motivo": "usado_antes"}``; o
+    ``{"motivo": "fuera_de_politica", "limite": …, "lower"/"upper": …}`` si el clúster no
+    admite ese número (en ese caso no hay sugerencia del servidor).
+    """
     try:
         sesion.cliente.proximo_vmid(vmid)
     except ErrorProxLaunch as e:
-        if e.codigo != CodigoError.VMID_OCUPADO:
-            raise
-        return vmid, str(sesion.cliente.proximo_vmid())
-    return vmid, None
+        if e.codigo == CodigoError.VMID_OCUPADO:
+            extra = {"motivo": "usado_antes"} if e.params.get("motivo") == "usado_antes" else {}
+            return vmid, _siguiente_vmid_libre(sesion), extra
+        if e.codigo == CodigoError.VMID_FUERA_DE_POLITICA:
+            limites = {k: x for k, x in e.params.items() if k in ("limite", "lower", "upper")}
+            return vmid, None, {"motivo": "fuera_de_politica", **limites}
+        raise
+    return vmid, None, None
 
 
 def reanudar_seguimiento(
@@ -1143,18 +1216,28 @@ def armar_reintento(
         nodo = nodo_destino or e.nodo
         cfg.nodo = nodo
         nuevos.append(ElementoPlan(i, e.nombre, e.vmid, nodo, cfg))
-        if not sesion.cliente.vmid_libre(e.vmid):
+        estado_vmid = params_v03_de_vmid(sesion.cliente, e.vmid)
+        if estado_vmid is not None:  # ocupado, usado antes o fuera de la política del clúster
             problemas.append(
-                Problema("V-03", Severidad.ERROR, "vmid", {"vmid": str(e.vmid)}, indice=i)
+                Problema(
+                    "V-03", Severidad.ERROR, "vmid", {"vmid": str(e.vmid), **estado_vmid}, indice=i
+                )
             )
     detectada = (inv.version.mayor, inv.version.menor)
     caps = Capacidades(version=version, forzada=version != detectada)
     for e in nuevos:
         for pm in validar_vm(e.cfg, inv, caps):
+            if pm.codigo in REGLAS_SPARSE:
+                continue  # V-T01/V-T02 se calculan abajo, una vez por storage con todo el lote
             sev = Severidad.ERROR if pm.severidad == SeveridadM1.ERROR else Severidad.AVISO
             problemas.append(Problema(pm.codigo, sev, pm.campo, dict(pm.params), e.indice))
     uso = uso_por_clave(nuevos, inv)
     problemas.extend(evaluar_espacio(uso, definicion.politica_thin))
+    # ZFS sin sparse (0.9.1): se conserva AVISO_CONFIRMABLE para que pida su casilla propia.
+    problemas.extend(
+        Problema(a.codigo, Severidad.AVISO_CONFIRMABLE, "discos", a.params)
+        for a in avisos_sparse([(e.nodo, ocupacion_vm(e.cfg, inv)) for e in nuevos], inv)
+    )
     por_nodo: dict[str, int] = {}
     for e in nuevos:
         por_nodo[e.nodo] = por_nodo.get(e.nodo, 0) + 1

@@ -70,6 +70,7 @@ _GIB = 1024**3
 class Severidad(StrEnum):
     ERROR = "error"
     AVISO = "aviso"  # no bloquea (thin, P-01)
+    AVISO_CONFIRMABLE = "aviso_confirmable"  # no bloquea, pero exige confirmar (V-T01, V-T02)
 
 
 @dataclass(frozen=True)
@@ -210,6 +211,7 @@ def validar_vm(cfg: ConfiguracionVM, inv: Inventario, caps: Capacidades) -> list
         _validar_fase_b(cfg, inv, caps, p)
         _validar_fase_c(cfg, inv, caps, p)
         _validar_fase_d(cfg, inv, caps, p)
+        _validar_sparse(cfg, inv, p)
         return p
     discos = cfg.discos if cfg.con_disco else []
     _validar_discos(cfg, inv, discos, p)
@@ -220,7 +222,27 @@ def validar_vm(cfg: ConfiguracionVM, inv: Inventario, caps: Capacidades) -> list
     _validar_fase_b(cfg, inv, caps, p)
     _validar_fase_c(cfg, inv, caps, p)
     _validar_fase_d(cfg, inv, caps, p)
+    _validar_sparse(cfg, inv, p)
     return p
+
+
+def _validar_sparse(cfg: ConfiguracionVM, inv: Inventario, p: list[Problema]) -> None:
+    """V-T01 / V-T02 (0.9.1): ZFS sin ``sparse`` (o ilegible) donde nace algún disco de esta MV.
+
+    Aviso confirmable, no bloquea. Una entrada por storage; ``params`` = ``storage``, ``discos``,
+    ``gib`` y ``orden``. El planificador del lote los salta (calcula los suyos con todo el lote).
+    Importación diferida: ``ocupacion`` importa este módulo.
+    """
+    from proxlaunch.nucleo.ocupacion.avisos import avisos_sparse
+    from proxlaunch.nucleo.ocupacion.clasificacion import ocupacion_vm
+
+    try:
+        avisos = avisos_sparse([(cfg.nodo, ocupacion_vm(cfg, inv))], inv)
+    except (AttributeError, TypeError, ValueError, KeyError):
+        # Datos de la MV inválidos (los marcan las otras reglas): el aviso es solo informativo.
+        return
+    for a in avisos:
+        p.append(Problema("discos", a.codigo, Severidad.AVISO_CONFIRMABLE, a.params))
 
 
 def _validar_fase_d(

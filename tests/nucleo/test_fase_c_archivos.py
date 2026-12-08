@@ -125,8 +125,8 @@ def leido(lote: LoteGuardado) -> LoteGuardado:
 # --- Versión 0.8.0 y constantes ---
 
 
-def test_la_version_del_paquete_es_0_9_0():
-    assert proxlaunch.__version__ == "0.9.0"
+def test_la_version_del_paquete_es_0_9_1():
+    assert proxlaunch.__version__ == "0.9.1"
 
 
 def test_rf_c6_1_la_version_maxima_es_6_y_la_de_las_fases_b_y_a_siguen_en_4_y_3():

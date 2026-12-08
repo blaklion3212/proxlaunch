@@ -184,7 +184,7 @@ def test_codigos_de_error_del_documento_de_arquitectura_existen_y_son_unicos():
 @pytest.mark.parametrize(
     ("tipo", "thin"),
     [
-        ("lvmthin", True), ("zfspool", True), ("rbd", True),
+        ("lvmthin", True), ("zfspool", False), ("rbd", True),  # zfspool: sin ``sparse`` no es thin
         ("lvm", False), ("dir", False), ("nfs", False), ("cifs", False),
     ],
 )  # fmt: skip

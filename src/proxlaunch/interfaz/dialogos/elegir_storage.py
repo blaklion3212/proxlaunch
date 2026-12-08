@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 
 from proxlaunch.interfaz.modelos_tabla_origen import formatear_bytes
 from proxlaunch.interfaz.textos import texto_contenido, texto_error
+from proxlaunch.interfaz.textos_t import texto_tooltip_storage
 from proxlaunch.nucleo.errores import CodigoError, ErrorProxLaunch
 from proxlaunch.nucleo.modelos.catalogo import Contenido
 from proxlaunch.nucleo.modelos.inventario import Storage
@@ -162,6 +163,9 @@ class DialogoElegirStorage(QDialog):
         fila_sugerida = 0
         for fila, s in enumerate(self._candidatos):
             nota = self.tr("Más espacio libre") if s.id == sugerido else ""
+            aviso = texto_tooltip_storage(s)  # ZFS sin sparse (o ilegible), RF-T2.8
+            if aviso:
+                nota = f"{nota}. {aviso}" if nota else aviso
             valores = (
                 s.id,
                 s.tipo,
@@ -176,6 +180,8 @@ class DialogoElegirStorage(QDialog):
                     item.setTextAlignment(
                         Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
                     )
+                if aviso:
+                    item.setToolTip(aviso)
                 self.tabla.setItem(fila, col, item)
             if s.id == sugerido:
                 fila_sugerida = fila

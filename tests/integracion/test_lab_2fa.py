@@ -86,7 +86,7 @@ def test_paso2_con_totp_correcto_abre_sesion(entorno, usuario_totp):
     s = entorno.servicio.completar_tfa(d, lab.totp(usuario_totp.totp), TipoTFA.TOTP)
     try:
         assert s.usuario_efectivo == "tfatotp@pve"
-        assert (s.version.mayor, s.version.menor) == (9, 2)
+        assert (s.version.mayor, s.version.menor) == (9, 3)
         assert s.cliente.proximo_vmid() >= 100  # el ticket completo funciona
     finally:
         entorno.servicio.cerrar_sesion(s)

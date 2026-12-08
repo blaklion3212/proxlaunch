@@ -339,13 +339,14 @@ def test_plan_thin_con_mas_de_3_veces_el_libre_queda_bloqueado():
     assert _reglas(plan, "V-L10")[0].severidad == Severidad.ERROR
 
 
-@pytest.mark.parametrize("tipo", ["lvmthin", "zfspool", "rbd"])
+# 0.9.1: ``zfspool`` ya no es thin por su tipo (depende de ``sparse``); ver los casos de abajo.
+@pytest.mark.parametrize("tipo", ["lvmthin", "rbd"])
 def test_los_tres_backends_thin_se_tratan_como_thin(tipo):
     plan = _plan(_def_un_nodo(3, 100), _inv_un_nodo(150, tipo))
     assert plan.requiere_confirmacion_thin
 
 
-@pytest.mark.parametrize("tipo", ["dir", "nfs", "lvm", "cifs"])
+@pytest.mark.parametrize("tipo", ["dir", "nfs", "lvm", "cifs", "zfspool"])  # zfspool sin ``sparse``
 def test_los_backends_no_thin_bloquean(tipo):
     plan = _plan(_def_un_nodo(3, 100), _inv_un_nodo(150, tipo))
     assert plan.bloqueado

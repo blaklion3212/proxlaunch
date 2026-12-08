@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 from proxlaunch.interfaz.desplazable import hacer_desplazable
 from proxlaunch.interfaz.informe_lote import guardar_con_dialogo, texto_informe
 from proxlaunch.interfaz.textos import texto_fallo
+from proxlaunch.interfaz.vistas.panel_reservas import PanelReservas
 from proxlaunch.nucleo.errores import ErrorProxLaunch
 from proxlaunch.nucleo.lote.modelos import InformeLote
 
@@ -63,6 +64,10 @@ class DialogoInforme(QDialog):
         fila.addWidget(self.boton_cerrar)
         capa, capa_pie, _ = hacer_desplazable(self)
         capa.addWidget(self.editor, 1)
+        # 0.9.1: órdenes ZFS copiables (solo si alguna máquina quedó con discos que reservan todo)
+        self.panel_reservas = PanelReservas()
+        self.panel_reservas.establecer(informe.reservas)
+        capa.addWidget(self.panel_reservas)
         capa_pie.addWidget(self._estado)
         capa_pie.addLayout(fila)
 

@@ -120,15 +120,15 @@ def test_puerto_cerrado_da_servidor_no_responde(entorno):
 # --- Token --------------------------------------------------------------------------
 
 
-def test_conexion_por_token_reporta_version_92_y_usuario_del_token(entorno, plc):
+def test_conexion_por_token_reporta_version_93_y_usuario_del_token(entorno, plc):
     p = lab.perfil(MetodoAuth.TOKEN, plc.token_id)
     lab.confiar_en_laboratorio(entorno, p)
     s = entorno.servicio.conectar(p, CredencialToken(plc.token_id, plc.token_secreto))
     try:
-        assert (s.version.mayor, s.version.menor) == (9, 2)
+        assert (s.version.mayor, s.version.menor) == (9, 3)
         assert s.usuario_efectivo == plc.token_id
         assert s.host_activo == lab.HOST
-        assert s.avisos == []  # 9.2 es la última versión conocida; el rol está completo
+        assert s.avisos == []  # 9.3 es la última versión conocida; el rol está completo
     finally:
         entorno.servicio.cerrar_sesion(s)
 
@@ -188,7 +188,7 @@ def test_conexion_por_contrasena_obtiene_ticket(entorno, plc):
     s = entorno.servicio.conectar(p, CredencialContrasena("plc", "pve", plc.contrasena))
     try:
         assert s.usuario_efectivo == "plc@pve"
-        assert (s.version.mayor, s.version.menor) == (9, 2)
+        assert (s.version.mayor, s.version.menor) == (9, 3)
         assert isinstance(s.cliente._auth, AutenticadorTicket)
         assert s.cliente.nodos()[0].nombre == lab.NODO
     finally:
@@ -294,7 +294,7 @@ def test_ticket_invalido_da_sesion_expirada(entorno, plc):
     entorno.servicio.cerrar_sesion(s)
 
 
-def test_el_aviso_de_version_no_probada_no_aparece_en_92(entorno, plc):
+def test_el_aviso_de_version_no_probada_no_aparece_en_93(entorno, plc):
     p = lab.perfil(MetodoAuth.TOKEN, plc.token_id)
     lab.confiar_en_laboratorio(entorno, p)
     s = entorno.servicio.conectar(p, CredencialToken(plc.token_id, plc.token_secreto))

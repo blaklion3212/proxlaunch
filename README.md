@@ -9,12 +9,22 @@ Solutions GmbH. La aplicación solo se presenta como «Compatible con Proxmox VE
 
 ## Estado del proyecto
 
-**Versión `0.9.0`.** Hay instaladores para Ubuntu (`.deb`) y Windows
+**Versión `0.9.1`.** Hay instaladores para Ubuntu (`.deb`) y Windows
 (`-setup.exe`), además de poder ejecutarse desde el código fuente. Se apoya en el MVP 5 (instaladores), el MVP 4 (origen del
 sistema operativo), el MVP 3 (perfiles de máquina, lotes guardados e importación CSV), el MVP 2
 (creación por lotes) y el MVP 1. Las secciones «Qué hace/añade» de más abajo describen cada
 etapa; la del MVP 4 está en la [guía de usuario](docs/guia-usuario.md#elegir-el-origen-del-sistema-operativo).
 Las novedades de cada versión están en las [releases](https://github.com/blaklion3212/proxlaunch/releases).
+
+Novedades de la versión 0.9.1 (**discos thin y gruesos, y Proxmox VE 9.3**):
+
+- **Discos thin o gruesos:** el Resumen dice, para cada disco que se va a crear, si ocupará solo lo que se escriba o reservará
+  todo su tamaño. Un almacenamiento ZFS sin la opción `sparse` crea discos gruesos: ProxLaunch lo avisa (con una casilla para
+  confirmar) y, al terminar, el informe da las órdenes `zfs set refreservation=none …` con botón **Copiar** para que las
+  ejecute el administrador. ProxLaunch nunca las ejecuta ni toca máquinas existentes. Ver la
+  [guía](docs/guia-usuario.md#discos-thin-y-gruesos).
+- **Proxmox VE 9.3** declarado compatible (rango 8.4 a 9.3): almacenamientos «VM Disk», rango y registro de números de máquina,
+  tokens caducados y rotación de la CA con mensajes claros.
 
 Novedades de la versión 0.9.0 (**Proxmox 8.4 a 9.2, migrar desde libvirt, hardware del clúster y ARM64 experimental**):
 
@@ -100,7 +110,7 @@ Novedades de la versión 0.6.0 (**opciones de la máquina**, todas explicadas en
 
 Qué hace el MVP 1:
 
-- Conecta con un servidor Proxmox VE 8.4 a 9.2, con **API Token** o con **usuario y
+- Conecta con un servidor Proxmox VE 8.4 a 9.3, con **API Token** o con **usuario y
   contraseña** (con segundo factor TOTP o clave de recuperación si el servidor lo pide).
 - Guarda **perfiles de conexión** con varias IP o nombres de servidor (si el primero no
   responde, prueba el siguiente).
@@ -208,7 +218,7 @@ ya están en el rol; detalles por versión en la
 |---|---|
 | Python | 3.11 o superior |
 | Sistemas | Ubuntu 22.04 / 24.04 y Windows 10 / 11 (64 bits) |
-| Proxmox VE | 8.4 hasta 9.2 (una versión mayor se admite con un aviso) |
+| Proxmox VE | 8.4 hasta 9.3 (una versión mayor se admite con un aviso) |
 | Llavero (opcional) | Servicio de secretos del sistema, para «Recordar credenciales» |
 
 Notas:

@@ -60,6 +60,9 @@ _REGLAS_RANGOS = frozenset({"V-05", "V-06", "V-08", "V-22", "V-O23"})
 # Reglas de ``validar_vm`` que no aplican a B2 (la imagen aún no existe en el catálogo leído, o
 # dependen de datos de lote).
 _REGLAS_IGNORADAS = frozenset({"V-O03", "V-O18", "V-O19"})
+# V-T01/V-T02 (ZFS sin ``sparse``, 0.9.1): este asistente no tiene casilla de confirmación, así
+# que salen como aviso meramente informativo (con la orden para el administrador).
+_REGLAS_SPARSE = frozenset({"V-T01", "V-T02"})
 PRIVILEGIO_HWTYPE = "VM.Config.HWType"
 PRIVILEGIO_OPCIONES = "VM.Config.Options"
 PRIVILEGIO_DISCO = "VM.Config.Disk"
@@ -267,7 +270,9 @@ def _validar_maquina(
         regla = q.codigo.split(".", 1)[0]
         if regla in _REGLAS_NOMBRE or regla in _REGLAS_IGNORADAS:
             continue  # el nombre ya se evaluó como V-B09
-        if regla in _REGLAS_RANGOS:
+        if regla in _REGLAS_SPARSE:
+            p.append(Problema(q.campo, q.codigo, Severidad.AVISO, dict(q.params)))
+        elif regla in _REGLAS_RANGOS:
             p.append(Problema(q.campo, "V-B11", q.severidad, {**q.params, "regla": q.codigo}))
         else:
             p.append(q)

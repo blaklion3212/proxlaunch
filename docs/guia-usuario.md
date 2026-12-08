@@ -1,7 +1,7 @@
 # Manual de usuario de ProxLaunch
 
 ProxLaunch es una aplicación de escritorio para crear máquinas virtuales (MV) en un servidor
-**Proxmox VE** (versiones 8.4 a 9.2) sin tener que conocer todos sus detalles. Este manual explica,
+**Proxmox VE** (versiones 8.4 a 9.3) sin tener que conocer todos sus detalles. Este manual explica,
 pantalla por pantalla, **todas las opciones** que verás, qué hace cada una, qué valores admite y cuál
 es su valor por defecto. Está pensado para administradores de sistemas que no son necesariamente
 expertos en Proxmox: cada término se explica la primera vez que aparece, y al final hay un
@@ -39,20 +39,23 @@ Con ProxLaunch puedes:
   CPU personalizada**, siempre que tu administrador los haya preparado (ver
   [Hardware del clúster y CPU personalizadas](#hardware-del-clúster-y-cpu-personalizadas));
 - **crear máquinas en un servidor ARM64**, con la ayuda de ProxLaunch para adaptar el hardware (**experimental**, ver
-  [Servidores ARM64 (experimental)](#servidores-arm64-experimental)).
+  [Servidores ARM64 (experimental)](#servidores-arm64-experimental));
+- **saber si los discos serán thin o gruesos antes de crear**, sobre todo en almacenamientos ZFS, y recibir al terminar las
+  órdenes para corregirlo (ver [Discos thin y gruesos](#discos-thin-y-gruesos)).
 
 Por defecto todas las máquinas se crean **detenidas**: solo se encienden si marcas **Encender al terminar**. ProxLaunch
 nunca instala el sistema operativo por ti (con un ISO, la instalación la terminas tú desde la consola de Proxmox).
 
-> **Qué se ha verificado.** ProxLaunch se probó contra un Proxmox VE 9.2 real con un servidor
-> individual. Los clústeres de varios nodos (incluido el reparto de un lote entre nodos), Proxmox 8.x
+> **Qué se ha verificado.** ProxLaunch se probó contra un Proxmox VE 9.2 real y, para la versión 0.9.1 (discos thin y
+> soporte de la 9.3), contra un Proxmox VE 9.3 real, siempre con un servidor individual. Los clústeres de varios nodos (incluido el reparto de un lote entre nodos), Proxmox 8.x
 > (incluida la importación de discos en 8.4 o superior) solo se verificaron con respuestas simuladas, y la
 > instalación de Windows no se probó con un ISO de Windows real (las pruebas usaron Linux). Las opciones de la máquina de
 > la versión 0.6 (encender, notas, etiquetas, pool, protección, MTU y límite, y el Deshacer con apagado y desprotección) se
 > verificaron con respuestas simuladas de Proxmox, no contra un servidor real. Lo mismo vale para las funciones de la
 > versión 0.7 (cloud-init, esperar la IP y crear una plantilla desde una imagen cloud) y para las de la versión 0.8 (lotes en
 > el servidor, redes virtuales, firewall de la máquina y red del clon) y de la versión 0.9 (migrar desde libvirt, hardware
-> del clúster y CPU personalizadas). **Los servidores ARM64 son experimentales: ProxLaunch nunca se ha probado en un
+> del clúster y CPU personalizadas). De los discos ZFS thin, **ZFS sobre iSCSI** y **Ceph (rbd)** no se probaron con un
+> servidor real. **Los servidores ARM64 son experimentales: ProxLaunch nunca se ha probado en un
 > servidor ARM64 real.** Si usas esos casos, revisa siempre el resumen y simula antes de crear.
 
 ## Cómo leer este manual
@@ -93,23 +96,24 @@ nunca instala el sistema operativo por ti (con un ISO, la instalación la termin
 13. [Migrar una máquina desde libvirt](#migrar-una-máquina-desde-libvirt): leer el XML, vista previa, discos y MAC
 14. [Hardware del clúster y CPU personalizadas](#hardware-del-clúster-y-cpu-personalizadas): tarjetas PCI, USB y modelos de CPU
 15. [Servidores ARM64 (experimental)](#servidores-arm64-experimental)
-16. [Transferencias: subir y descargar archivos](#transferencias-subir-y-descargar-archivos)
-17. [Entender el progreso y los resultados](#entender-el-progreso-y-los-resultados): tiempo agotado,
+16. [Discos thin y gruesos](#discos-thin-y-gruesos): etiquetas del Resumen, aviso de ZFS sin `sparse` y órdenes del informe
+17. [Transferencias: subir y descargar archivos](#transferencias-subir-y-descargar-archivos)
+18. [Entender el progreso y los resultados](#entender-el-progreso-y-los-resultados): tiempo agotado,
     «Comprobar» y deshacer
-18. [Crear varias máquinas de una vez (lotes)](#crear-varias-máquinas-de-una-vez-lotes)
-19. [Lotes en el servidor (inventario)](#lotes-en-el-servidor-inventario): encontrar, exportar y deshacer lotes
-20. [Perfiles de máquina](#perfiles-de-máquina)
-21. [Guardar y abrir lotes](#guardar-y-abrir-lotes)
-22. [Importar máquinas desde un CSV](#importar-máquinas-desde-un-csv): formato y validación
-23. [Lote por filas](#lote-por-filas)
-24. [Cambios sin guardar](#cambios-sin-guardar)
-25. [Menús y ajustes](#menús-y-ajustes)
-26. [Referencia de ventanas y menús](#referencia-de-ventanas-y-menús)
-27. [Formatos de archivo](#formatos-de-archivo): CSV, lotes y perfiles, versiones del formato y
+19. [Crear varias máquinas de una vez (lotes)](#crear-varias-máquinas-de-una-vez-lotes)
+20. [Lotes en el servidor (inventario)](#lotes-en-el-servidor-inventario): encontrar, exportar y deshacer lotes
+21. [Perfiles de máquina](#perfiles-de-máquina)
+22. [Guardar y abrir lotes](#guardar-y-abrir-lotes)
+23. [Importar máquinas desde un CSV](#importar-máquinas-desde-un-csv): formato y validación
+24. [Lote por filas](#lote-por-filas)
+25. [Cambios sin guardar](#cambios-sin-guardar)
+26. [Menús y ajustes](#menús-y-ajustes)
+27. [Referencia de ventanas y menús](#referencia-de-ventanas-y-menús)
+28. [Formatos de archivo](#formatos-de-archivo): CSV, lotes y perfiles, versiones del formato y
     [compatibilidad con 0.5.1, 0.6, 0.7 y 0.8](#compatibilidad-con-versiones-anteriores)
-28. [Solución de problemas](#solución-de-problemas): mensajes de error y preguntas frecuentes
-29. [Privacidad y seguridad](#privacidad-y-seguridad)
-30. [Glosario](#glosario)
+29. [Solución de problemas](#solución-de-problemas): mensajes de error y preguntas frecuentes
+30. [Privacidad y seguridad](#privacidad-y-seguridad)
+31. [Glosario](#glosario)
 
 ### Ejemplo que se repite en el manual
 
@@ -139,6 +143,7 @@ el formulario ([lotes](#crear-varias-máquinas-de-una-vez-lotes)), cómo se guar
 | Traer una máquina que tengo en libvirt/KVM (virt-manager, `virsh`) | **Archivo > Importar desde libvirt…** | [Migrar desde libvirt](#migrar-una-máquina-desde-libvirt) |
 | Dar a la máquina una gráfica, una llave USB o una CPU «a medida» del clúster | **Hardware del clúster** y la lista **Tipo de CPU** | [Hardware del clúster](#hardware-del-clúster-y-cpu-personalizadas) |
 | Crear máquinas en un servidor ARM64 (experimental) | El formulario, con **Arquitectura de este servidor** | [Servidores ARM64](#servidores-arm64-experimental) |
+| Saber si los discos serán thin o gruesos (ZFS sin `sparse`) y corregirlo | La sección **Ocupación de los discos** del Resumen y el bloque del informe | [Discos thin y gruesos](#discos-thin-y-gruesos) |
 
 ---
 
@@ -521,7 +526,7 @@ En **modo avanzado** se añaden dos opciones y los almacenamientos recordados pa
 | **Contraseña** | Básico (método contraseña) | Tu contraseña. | Texto enmascarado. | Vacío. | Obligatoria: «Escribe tu contraseña.» |
 | **Recordar credenciales** | Básico | Guarda el token o la contraseña en el llavero del sistema. | Casilla. | **Desmarcada.** | Ver [más abajo](#la-casilla-recordar-credenciales). |
 | **Ignorar verificación SSL** | Avanzado | Conectar sin comprobar la huella del servidor. **Es inseguro**: solo en redes de prueba que controles. | Casilla (con botón de ayuda «?»). | Desmarcada. | Con contraseña pide confirmar «Conexión sin verificar» en cada conexión. La barra superior muestra «⚠ Conexión sin verificar». |
-| **Forzar compatibilidad con la versión...** | Avanzado | Hace que ProxLaunch se comporte como si el servidor tuviera otra versión de Proxmox. | «Detectada» o una de las versiones conocidas: 8.4, 9.0, 9.1 o 9.2. | «Detectada». | Solo para casos especiales. La barra superior lo marca como «(forzada)». Desde la 0.9 ya no se ofrecen las versiones 8.0 a 8.3; si tu configuración guardaba una de ellas, al abrir ProxLaunch vuelve a «Detectada» y te lo dice: «La versión forzada 8.2 ya no se admite; uso «Detectar» en su lugar.» |
+| **Forzar compatibilidad con la versión...** | Avanzado | Hace que ProxLaunch se comporte como si el servidor tuviera otra versión de Proxmox. | «Detectada» o una de las versiones conocidas: 8.4, 9.0, 9.1, 9.2 o 9.3. | «Detectada». | Solo para casos especiales. La barra superior lo marca como «(forzada)». Desde la 0.9 ya no se ofrecen las versiones 8.0 a 8.3; si tu configuración guardaba una de ellas, al abrir ProxLaunch vuelve a «Detectada» y te lo dice: «La versión forzada 8.2 ya no se admite; uso «Detectar» en su lugar.» |
 | **Almacenamientos recordados de este servidor** | Básico (texto) / Avanzado (listas) | Muestra el almacenamiento que elegiste recordar para **Discos de las máquinas**, **Archivos ISO** y **Discos para importar**. | Nombre o «Detectar automáticamente». | «Detectar automáticamente». | En avanzado, **Dejar de recordar** lo olvida. Si el recordado ya no existe aparece «x (no disponible)». |
 | **Guardar perfil** | Básico | Guarda los datos sin conectar. | Botón. | | No exige credenciales; no guarda el secreto salvo que marques «Recordar credenciales». |
 | **Cancelar** | Básico | Cierra la ventana sin conectar. | Botón. | | |
@@ -600,7 +605,10 @@ ProxLaunch guarda la huella de ese servidor y puerto (en `huellas.json`). Las si
 No se envía ninguna credencial. Qué hacer:
 
 1. Pulsa **Cerrar**. No se conecta.
-2. Pregunta a tu administrador si renovó el certificado. Si lo hizo, te dará la huella nueva.
+2. Pregunta a tu administrador si renovó el certificado. Si lo hizo, te dará la huella nueva. Una renovación del certificado
+   o una **rotación de la CA del clúster** (`pvecm ca rotate`) cambia la huella legítimamente.
+   Antes de aceptar, compara la huella nueva con la que el administrador ve en el nodo con `pvenode cert info` (campo
+   *fingerprint*, SHA-256).
 3. Si coincide con la que te dio y confías, tienes dos caminos:
    - En **modo básico** no hay botón para continuar. Cambia a **Ajustes > Modo > Avanzado** y vuelve a intentarlo.
    - En **modo avanzado** aparece **Reemplazar la huella guardada** (en la captura se ve porque está en avanzado).
@@ -738,6 +746,10 @@ muestra un aviso con el botón **Reintentar** (junto a **Actualizar**), que vuel
 | **Quitar** | Básico | Quita ese disco. | Botón. | | Siempre queda uno, salvo que marques **Sin disco**. |
 | **Agregar disco** | Básico | Añade otro disco. | Botón. | | Respeta el máximo por tipo de conexión. |
 
+Los almacenamientos marcados como «VM Disk» (contenido `vm-vol`, que trae Proxmox 9.3) se ofrecen como destino de los discos
+igual que los de «Disk image». Si eliges un ZFS **sin la opción `sparse`**, la lista lo marca en la nota («Sin sparse:
+reserva todo el tamaño de cada disco») y el Resumen te avisa: ver [Discos thin y gruesos](#discos-thin-y-gruesos).
+
 Debajo de la tabla pueden aparecer avisos: por ejemplo, si un almacenamiento «solo ocupa el espacio a medida que se
 usa» y los discos suman más de lo libre. Con el origen **Vacía, sin sistema operativo** (el predeterminado), el
 disco se crea **vacío**: ProxLaunch **no instala ningún sistema operativo**.
@@ -769,6 +781,9 @@ sale siempre, y el resto (**Notas**, **Encender al terminar**, **Arrancar con el
 - Si un valor oculto del modo avanzado no es el predeterminado, el resumen lo muestra bajo «Opciones avanzadas que se
   aplicarán (ocultas en modo básico)». Nada se aplica a escondidas.
 - Pueden aparecer avisos que **no** bloquean: por ejemplo, si pides más núcleos o memoria de los que tiene el nodo.
+- La sección **Ocupación de los discos** dice, disco por disco, si ocupará solo lo que se escriba (thin) o todo su tamaño.
+  Si algún disco nace en un ZFS sin `sparse`, hay que marcar una casilla para poder crear (ver
+  [Discos thin y gruesos](#discos-thin-y-gruesos)).
 - Con la **Cantidad de máquinas** en 2 o más, el botón pasa a llamarse **Ver resumen** (ver [Lotes](#crear-varias-máquinas-de-una-vez-lotes)).
 - Cuando todo esté bien, pulsa **Crear máquina**. La máquina se crea **detenida**, salvo que hayas marcado **Encender al
   terminar**.
@@ -869,7 +884,7 @@ columnas de red. Con el modo básico, lo que hayas fijado en avanzado se sigue a
 
 «Un perfil» guarda solo el hardware (y, de las opciones, las dos marcadas con **Sí**); ver
 [Perfiles de máquina](#perfiles-de-máquina). Ninguna de las opciones nuevas depende de la versión de Proxmox: funcionan
-de la 8.4 a la 9.2.
+de la 8.4 a la 9.3.
 
 ### Cuando una opción está desactivada
 
@@ -2865,6 +2880,209 @@ arranque son los de la tabla anterior. Cuéntale a tu administrador lo que ves e
 
 ---
 
+## Discos thin y gruesos
+
+Desde la 0.9.1 ProxLaunch te dice, **antes de crear**, si el disco de cada máquina ocupará solo lo que se escriba en él
+(**thin**) o si reservará de golpe todo su tamaño (**grueso**). La diferencia importa sobre todo en los almacenamientos **ZFS**,
+donde un ajuste del almacenamiento que a menudo se pasa por alto hace que los discos nazcan gruesos.
+
+### Palabras que conviene conocer
+
+| Palabra | Qué significa |
+|---|---|
+| **Disco thin** | Un disco de 32 GiB que ocupa en el almacenamiento solo lo que la máquina ha escrito (por ejemplo 3 GiB). Permite prometer más espacio del que hay, a costa de que, si el almacenamiento se llena, las máquinas no puedan escribir. |
+| **Disco grueso** | Un disco de 32 GiB que reserva los 32 GiB en cuanto se crea, aunque la máquina no escriba nada. Nunca se queda sin sitio por culpa de otras máquinas, pero gasta espacio por adelantado. |
+| **ZFS** | Un sistema de archivos con almacenamiento en bloques que Proxmox usa mucho. Cada disco de una máquina es un volumen (un *zvol*, con nombres como `vm-120-disk-0`) dentro de un **pool**. |
+| **`sparse`** | La opción `sparse` del almacenamiento ZFS de Proxmox. **Con `sparse 1` los discos nuevos son thin; sin ella (valor por defecto) son gruesos.** Se cambia en el almacenamiento, no en la máquina. |
+| **`refreservation`** | La propiedad de ZFS que reserva espacio para un volumen. En un disco grueso vale algo más que su tamaño (`volsize`); en uno thin vale `none`. |
+
+### Cómo es cada tipo de almacenamiento
+
+ProxLaunch lee el tipo de cada almacenamiento y, en los ZFS, también su opción `sparse`. Esto es lo que dice de los discos que
+**crea ProxLaunch**:
+
+| Tipo de almacenamiento | El disco que se crea | Lo que dice el Resumen |
+|---|---|---|
+| **lvmthin** | Thin. | «thin: ocupa solo lo que se escribe» |
+| **lvm** (normal) | Grueso: el volumen se reserva entero. | «reserva todo su tamaño (32 GiB)» |
+| **zfspool con `sparse 1`** | Thin. | «thin: ocupa solo lo que se escribe» |
+| **zfspool sin `sparse`** (o `sparse 0`) | Grueso: `refreservation` algo mayor que el tamaño. | «reserva todo su tamaño (32 GiB): el almacenamiento no tiene activada la opción sparse» |
+| **zfspool** si no se pudo leer `sparse` | No se sabe; se trata con prudencia como grueso. | «no se pudo comprobar sparse: puede que reserve todo su tamaño» |
+| **zfs** (ZFS sobre iSCSI) | Como `zfspool`: depende de `sparse`. El volumen vive en el servidor de almacenamiento. | Igual que `zfspool`; si es thin añade «(ZFS sobre iSCSI, sin probar: la reserva se decide en el servidor)». |
+| **rbd** (Ceph) | Thin. | «thin: ocupa solo lo que se escribe» |
+| **dir**, **nfs**, **cifs** con disco **qcow2** | Thin (archivo disperso), salvo que el almacenamiento tenga `preallocation` en `full` o `falloc`. | «thin…» o, con esa preasignación, «reserva todo su tamaño (…): el almacenamiento preasigna los archivos completos» |
+| **dir**, **nfs**, **cifs** y **btrfs** con disco **raw** | Depende del sistema de archivos. | «normalmente thin (archivo disperso); depende del sistema de archivos» |
+| **iscsi** (LUN directo) | No crea disco: usa uno que ya existe. | «usa un disco ya creado en el servidor de almacenamiento» |
+| Cualquier otro tipo | No se puede saber. | «no se puede saber con este tipo de almacenamiento» |
+
+ProxLaunch **nunca afirma «thin» si no lo sabe**: ante la duda, lo dice con palabras de duda.
+
+### Qué ves en el Resumen
+
+El panel **Resumen** de una máquina tiene la sección **Ocupación de los discos**, con una línea por cada disco que crea
+ProxLaunch. No solo los de datos: también aparecen el disco de arranque UEFI, el TPM y la unidad de cloud-init, porque en un
+ZFS son volúmenes como los demás. Por ejemplo, con una máquina de 32 GiB con UEFI en un almacenamiento `zfs-datos` sin
+`sparse`:
+
+> • scsi0 en «zfs-datos»: reserva todo su tamaño (32 GiB): el almacenamiento no tiene activada la opción sparse
+> • UEFI (efidisk0) en «zfs-datos»: reserva todo su tamaño (menos de 1 GiB): el almacenamiento no tiene activada la opción sparse
+
+Los nombres de las líneas son los de cada tipo de disco: `scsi0`, `virtio0`… para los de datos; **UEFI (efidisk0)**, **TPM
+(tpmstate0)**, **unidad de cloud-init**, **disco importado 1** (de un disco existente), **copia de scsi0** (de un clon completo) y
+**discos de la plantilla**. Un disco que nace de **clonar una plantilla con la opción de clon enlazado** dice «comparte el disco
+base; no reserva espacio»: no ocupa nada propio, y eso es así tenga o no `sparse` el almacenamiento.
+
+En un lote, en lugar de una línea por disco, el resumen tiene **Ocupación por almacenamiento**, con una línea por
+almacenamiento: ««zfs-datos»: 20 discos que reservan todo su tamaño (320 GiB)» (o «… thin (…)», «… de archivo disperso,
+normalmente thin (…)», «… ya creados en el servidor», «… cuya ocupación no se puede saber (…)»).
+
+### El aviso y la casilla de confirmación
+
+Si **algún disco** de la máquina o del lote va a nacer en un ZFS sin `sparse` (**V-T01**) o en uno cuyo `sparse` no se ha podido
+leer (**V-T02**), el resumen añade un aviso y **desactiva Crear** hasta que marques una casilla propia. El aviso de V-T01 dice,
+con tus datos:
+
+> El almacenamiento «zfs-datos» no tiene activada la opción sparse: los discos que se crearán en él, 2 discos, 32 GiB en
+> total, reservarán todo su tamaño en ZFS (refreservation). Para que los discos nuevos sean thin, un administrador puede
+> ejecutar «pvesm set zfs-datos --sparse 1» en el nodo Proxmox. Solo afecta a discos nuevos: los que se creen ahora seguirán
+> con reserva (al terminar te daremos las órdenes). Más información en la guía, sección «Discos thin y gruesos».
+
+![Panel Resumen de una máquina con el disco y el UEFI en «zfs-datos», un ZFS sin sparse: la sección «Ocupación de los discos» con las líneas «scsi0 en «zfs-datos»: reserva todo su tamaño (32 GiB)» y «UEFI (efidisk0)…», el aviso del almacenamiento sin la opción sparse con la orden «pvesm set zfs-datos --sparse 1», la casilla «Entiendo que los discos de «zfs-datos» reservarán todo su espacio» y el botón «Crear máquina» desactivado.](img/94-resumen-zfs-sin-sparse.png)
+
+| Aviso | Cuándo sale | Texto de la casilla |
+|---|---|---|
+| **V-T01** | ProxLaunch **leyó** el almacenamiento y no tiene `sparse`. | «Entiendo que los discos de «zfs-datos» reservarán todo su espacio» |
+| **V-T02** | No se pudo leer `sparse` (por ejemplo, un permiso). El texto empieza «No se ha podido leer si «x» tiene sparse; si no lo tiene…» y la orden se ofrece «si no lo tiene activado». | «Entiendo que los discos de «x» puede que reserven todo su espacio» |
+| Los dos a la vez | Hay almacenamientos de cada tipo. | «Entiendo que los discos de «a» reservarán todo su espacio y que los de «b» puede que lo reserven» |
+
+Mientras la casilla no esté marcada, el botón **Crear** (o **Crear N máquinas**) sigue desactivado y el panel dice «Marca la
+casilla para confirmar que entiendes que los discos reservarán su espacio.». Detalles:
+
+- **La casilla no se recuerda:** hay que marcarla cada vez, y se desmarca sola si cambia lo que reserva el lote (otro
+  almacenamiento, otra cantidad de discos u otros GiB).
+- **Es independiente de «Entiendo el riesgo de sobreasignar espacio»** (ver [El resumen y la confirmación](#el-resumen-y-la-confirmación)):
+  un lote puede pedir las dos.
+- **Se vuelve a comprobar al crear.** Justo antes de crear y al **Simular**, ProxLaunch relee la opción `sparse`. Si el
+  administrador la activó mientras tanto no hace falta reconectar. Si lo que reservaría ya no coincide con lo que
+  confirmaste, no crea nada y avisa: «Los discos que reservan espacio cambiaron: revisa el resumen y vuelve a pulsar Crear.»
+  (en un lote, el resumen se vuelve a mostrar con «ahora hay discos en ZFS sin sparse que debes confirmar»).
+- En el asistente [Crear una plantilla desde una imagen cloud](#crear-una-plantilla-desde-una-imagen-cloud) el mismo aviso
+  sale como información, sin casilla.
+- El **selector de almacenamiento** y el diálogo **Elegir almacenamiento** marcan un ZFS sin `sparse` en la columna **Nota**
+  (y en su ayuda emergente): «Sin sparse: reserva todo el tamaño de cada disco» o «No se pudo comprobar sparse: puede que
+  reserve todo el tamaño de cada disco».
+
+**Espacio.** Un ZFS sin `sparse` ya **no se considera sobreasignable**: si los discos del lote no caben en lo que queda libre,
+es un **error** (como en un almacenamiento grueso), no un aviso con casilla. Con `sparse 1` sigue valiendo lo de
+[sobreasignar](#el-resumen-y-la-confirmación).
+
+### Qué ves al terminar: el informe con las órdenes
+
+Cuando termina la creación, ProxLaunch **lee la configuración real** de cada máquina que creó y, si alguno de sus discos quedó
+en un ZFS que reserva todo su tamaño, añade el bloque **Discos que reservan todo su tamaño**: en el panel de la máquina creada,
+en el **Informe** del lote y en su texto (el que copias o guardas). En el progreso del lote verás un aviso que remite al
+informe: «3 máquinas tienen discos que reservan todo su tamaño en ZFS. Abre el informe para ver las órdenes que los hacen
+thin.»
+
+![Bloque «Discos que reservan todo su tamaño» del informe: una explicación de refreservation, dos máquinas (srv-web-01 con VMID 120 y srv-web-02 con VMID 121) en «zfs-datos» con una orden «zfs set refreservation=none tanque/vmdata/vm-120-disk-0» por disco y un botón «Copiar» al lado de cada una, la orden «pvesm set zfs-datos --sparse 1» para los discos futuros, la nota de que ProxLaunch no ejecuta estas órdenes y el botón «Copiar todas».](img/95-informe-reservas-zfs.png)
+
+Para cada máquina, el bloque lista:
+
+- una orden **`zfs set refreservation=none <pool>/<volumen>`** por cada volumen suyo (disco, UEFI, TPM, cloud-init), con un
+  botón **Copiar** al lado que copia **solo** esa orden como texto plano (aparece «Copiado.»);
+- debajo, «Para que los discos que crees más adelante sean thin, activa sparse en el almacenamiento (solo afecta a discos
+  nuevos):» y la orden **`pvesm set <almacenamiento> --sparse 1`**, una por almacenamiento afectado;
+- el botón **Copiar todas**, que copia todas las órdenes del bloque, una por línea;
+- la nota «Ejecuta estas órdenes como administrador en el nodo Proxmox. ProxLaunch no ejecuta estas órdenes.»
+
+Casos especiales:
+
+- **ZFS sobre iSCSI:** el volumen está en el **servidor de almacenamiento**, no en el nodo Proxmox. El bloque lo dice («El
+  volumen está en el servidor de almacenamiento (…); ejecuta la orden allí, no en el nodo Proxmox.») y la nota final distingue
+  dónde ejecutar las órdenes `zfs set` y dónde las de `pvesm set`.
+- **Sin el `pool`:** si ProxLaunch no pudo leer el `pool` del almacenamiento no compone órdenes con un nombre inventado: te da
+  la lista de volúmenes y explica cómo averiguar el pool (`pvesm status` o `/etc/pve/storage.cfg`, campo `pool`).
+- **Un volumen con nombre no reconocido** no genera orden (por seguridad no se escribe en una orden nada que no tenga la forma
+  de un volumen de Proxmox); el bloque lo explica y propone mirarlo con `zfs list -t volume -o name,volsize,refreservation`.
+- **No se pudo leer la configuración** de una máquina: «No se pudo leer la configuración de la máquina 120; ejecuta «zfs list
+  -t volume» y repite la orden para sus discos.»
+- Las **copias enlazadas** de una plantilla no entran en el bloque: no reservan espacio propio.
+- El **CSV** del informe **no** lleva las órdenes: solo el texto del informe.
+
+### Cómo ejecutar las órdenes y comprobar el resultado
+
+Las órdenes las ejecuta **un administrador, en el nodo** (por SSH o desde **Nodo > Shell** de la web de Proxmox), con
+permisos de administrador. Un ejemplo con datos ficticios: almacenamiento `zfs-datos`, pool `tanque/vmdata` y la máquina
+`srv-web-01` (VMID 120).
+
+1. **Mira antes** cómo están los volúmenes de esa máquina:
+
+   ```text
+   zfs list -t volume -o name,volsize,refreservation -r tanque/vmdata
+   ```
+
+   ```text
+   NAME                           VOLSIZE  REFRESERV
+   tanque/vmdata/vm-120-disk-0        32G      33.0G
+   tanque/vmdata/vm-120-disk-1         1M      1.03M
+   ```
+
+   Un `REFRESERV` algo mayor que `VOLSIZE` quiere decir que el volumen reserva todo su tamaño (los números exactos cambian
+   según el pool).
+
+2. **Ejecuta** las órdenes del bloque (puedes pulsar **Copiar todas** y pegarlas):
+
+   ```text
+   zfs set refreservation=none tanque/vmdata/vm-120-disk-0
+   zfs set refreservation=none tanque/vmdata/vm-120-disk-1
+   pvesm set zfs-datos --sparse 1
+   ```
+
+3. **Comprueba** que ya no reservan:
+
+   ```text
+   zfs list -t volume -o name,volsize,refreservation -r tanque/vmdata
+   ```
+
+   ```text
+   NAME                           VOLSIZE  REFRESERV
+   tanque/vmdata/vm-120-disk-0        32G       none
+   tanque/vmdata/vm-120-disk-1         1M       none
+   ```
+
+   Con `refreservation=none` el disco ocupa solo lo que se escribe. La última orden, `pvesm set … --sparse 1`, **no cambia
+   los discos que ya existen**: solo hace que los **siguientes** discos que cree Proxmox (con ProxLaunch o sin él) nazcan thin.
+
+Los volúmenes se ven también con el comando `pvesm list zfs-datos`. Si tu almacenamiento tiene otro nombre o pool, cambia
+esos datos por los tuyos; el informe ya trae las órdenes con los nombres reales.
+
+> **Cuidado con el espacio.** Con discos thin, si el pool se llena, las máquinas pueden quedarse sin sitio para escribir y
+> fallar. Activa los avisos de espacio del pool y no prometas más del que puedas ampliar.
+
+### Por qué ProxLaunch no ejecuta las órdenes
+
+- **Cambiar la configuración de un almacenamiento o de un volumen es una decisión del administrador** y se hace con permisos
+  que ProxLaunch no tiene ni pide: el rol `ProxLaunchCreador` **no cambia** en esta versión y no incluye ningún permiso para
+  modificar almacenamientos ni ejecutar órdenes en el nodo.
+- **ProxLaunch nunca toca máquinas que ya existían**, ni mueve ni cambia sus discos: solo crea las suyas y, como mucho, te da
+  las órdenes de **esas** máquinas.
+- **`sparse` afecta a todo el almacenamiento**, a todos los usuarios y a las máquinas que se creen después con cualquier
+  herramienta. Es razonable que lo decida quien administra el almacenamiento.
+- **Pasar un disco a thin cambia el riesgo** (ya no tiene el espacio garantizado): conviene que lo decida una persona con
+  la información del pool.
+
+Por eso ProxLaunch **te avisa antes**, **te pide confirmar** y **te da las órdenes después**. Si prefieres que los discos
+nazcan thin desde la primera máquina, pide al administrador que active `sparse` **antes** de crear: no hace falta reconectar,
+ProxLaunch lo relee al pulsar **Crear** o **Simular**.
+
+### Permisos
+
+No hay privilegios nuevos. ProxLaunch lee `sparse`, `pool` y `preallocation` de la lista de almacenamientos con el rol
+mínimo de siempre. Si un servidor no deja leerlo, el almacenamiento sale como «no se pudo comprobar» (V-T02) y no se rompe
+nada.
+
+---
+
 ## Transferencias: subir y descargar archivos
 
 Si el ISO o el disco que necesitas no está en el servidor, puedes **subirlo desde tu equipo** o hacer que **el servidor
@@ -2939,14 +3157,15 @@ cancelar desde ProxLaunch. Cuando termine, abre el catálogo para ver el resulta
 ### El diálogo «Elegir almacenamiento»
 
 En cada sitio los almacenamientos tienen nombres distintos. ProxLaunch **no se fija en el nombre**: mira qué contenido
-admite cada uno (discos de máquinas, ISOs o discos para importar) y, si hay uno solo, lo usa sin preguntar. Si hay
+admite cada uno (discos de máquinas, ISOs o discos para importar; desde Proxmox 9.3 también cuentan como discos de máquinas
+los marcados «VM Disk») y, si hay uno solo, lo usa sin preguntar. Si hay
 **varios**, te pregunta **una vez por servidor** y lo recuerda.
 
 ![Ventana «Elegir almacenamiento»: «Hay varios almacenamientos para discos de máquinas. ¿Cuál usar siempre en este servidor?», tabla con Almacenamiento, Tipo, Espacio libre, Compartido y Nota (local-lvm lvmthin 500 GiB / 1000 GiB; datos dir 1 TiB / 2 TiB, seleccionada, con la nota «Más espacio libre»), la casilla marcada «Recordar mi elección» y los botones «Cancelar» y «Usar este».](img/36-elegir-storage.png)
 
 | Elemento | Para qué sirve | Defecto |
 |---|---|---|
-| Tabla (Almacenamiento, Tipo, Espacio libre, Compartido, Nota) | Los candidatos. El de más espacio libre viene marcado «Más espacio libre». | Preseleccionado el de más espacio libre; el doble clic acepta. |
+| Tabla (Almacenamiento, Tipo, Espacio libre, Compartido, Nota) | Los candidatos. El de más espacio libre viene marcado «Más espacio libre». Un ZFS sin `sparse` añade «Sin sparse: reserva todo el tamaño de cada disco» (o «No se pudo comprobar sparse: puede que reserve todo el tamaño de cada disco»); ver [Discos thin y gruesos](#discos-thin-y-gruesos). | Preseleccionado el de más espacio libre; el doble clic acepta. |
 | **Recordar mi elección** | Guarda solo el **nombre** del almacenamiento en el perfil de conexión de este servidor. | Marcada. |
 | **Usar este** / **Cancelar** | Acepta o cierra. | |
 | **Elegir otro** / **Dejar de recordar** | Solo si el almacenamiento recordado ya no está disponible. | |
@@ -3216,6 +3435,10 @@ Los **avisos** no bloquean. Los más frecuentes:
   máquinas no usen todo su disco; si se llena, todas las máquinas de ese almacenamiento pueden fallar.» Para continuar
   marca **Entiendo el riesgo de sobreasignar espacio** (no se recuerda). Si pides **más de 3 veces** lo que hay libre, ya
   es un error.
+- **Discos que reservan todo su tamaño (ZFS sin `sparse`).** El resumen tiene una sección **Ocupación por almacenamiento**
+  y, si hay ZFS sin `sparse`, un aviso con su propia casilla: «Entiendo que los discos de «zfs-datos» reservarán todo su
+  espacio». Un ZFS sin `sparse` no se puede sobreasignar: si no caben, es un error. Al terminar, el informe trae las órdenes
+  para dejarlos thin. Ver [Discos thin y gruesos](#discos-thin-y-gruesos).
 
 **Confirmar.** Pulsa **Crear N máquinas**. Con **más de 10 máquinas** ProxLaunch pregunta otra vez (**Confirmar el
 envío**): «Se enviarán N máquinas a Proxmox. ¿Continuar?», con **Crear las máquinas** o **Cancelar**. Si desde el resumen
@@ -3426,7 +3649,10 @@ lote y que no está bloqueada.
   `informe-lote-<código>.txt` (`simulacion-<código>.txt` para una simulación). Dan **exactamente el mismo texto**.
 - Contiene: código del lote, fecha, perfil, versión de Proxmox y tipo de sitio; **Resumen**; tabla de **Máquinas**; **Detalle
   de las máquinas con problemas**; **Configuración de las máquinas**; avisos del plan; sección **Deshacer** (si la hubo); y
-  **Cómo encontrar estas máquinas en Proxmox** (etiquetas y rango de números).
+  **Cómo encontrar estas máquinas en Proxmox** (etiquetas y rango de números). Si alguna máquina quedó con discos que
+  reservan todo su tamaño en ZFS, añade el bloque **Discos que reservan todo su tamaño** con las órdenes para el
+  administrador (ver [Discos thin y gruesos](#discos-thin-y-gruesos)); en la ventana tiene además botones **Copiar** y
+  **Copiar todas**.
 - **No contiene:** la dirección ni la IP del servidor, tu usuario, claves, tokens, contraseñas o tickets (del UPID se
   oculta el usuario). Tampoco el contenido de la configuración inicial de cloud-init (usuario, claves SSH o contraseña).
   Sí contiene nombres de máquinas, de nodos y de tu perfil y, si usaste [Esperar la IP](#esperar-la-ip), una sección
@@ -4864,6 +5090,15 @@ junto al campo o en la vista previa (captura 58).
 | La versión forzada 8.2 ya no se admite; uso «Detectar» en su lugar. | Tu configuración guardaba una versión forzada anterior a la 8.4. | Nada: ya se usa **Detectada**. |
 | Tu usuario no tiene permiso para realizar esta acción. Falta VM.Allocate en /vms/100. … | Falta un permiso (el mensaje dice cuál y dónde). | Pídelo a tu administrador ([Permisos](#permisos-que-hacen-falta)). |
 | El número 100 ya lo usa otra máquina. Prueba con 101 | El VMID está ocupado. | Usa el sugerido o escribe otro. |
+| El número 100 ya se usó antes en el clúster y Proxmox no deja repetirlo. Prueba con 101 | Proxmox 9.3 apunta cada número usado (incluso de máquinas ya borradas) y, si el clúster lo exige, no permite reutilizarlo. En un lote: «…ya se usó antes en el clúster y no se puede repetir. Esta máquina no se creó.» | Escribe otro número o usa el sugerido. |
+| El número 90 es menor que el mínimo que permite el clúster (100). Elige uno mayor o igual. / El número 100000 no es menor que el máximo que fija el clúster (99999). Elige uno más bajo. | El administrador fijó en Proxmox 9.3 un rango de números para el clúster y el tuyo queda fuera. | Elige un número dentro del rango. En un lote, ProxLaunch lo dice así: «No hay N números libres dentro del rango que permite el clúster (100 a 999). Elige otro número inicial, pon menos máquinas o pide a tu administrador que amplíe el rango.» |
+| No quedan números de máquina libres en el rango del clúster (100 a 999). Pide a tu administrador que lo amplíe. | Se acabaron los números del rango (Proxmox 9.3). La conexión sigue funcionando; solo falla el número automático. | Pide ampliar el rango o escribe un número libre. |
+| Proxmox no pudo anotar el número 100 como usado en el clúster y no creó la máquina. Vuelve a intentarlo; si se repite, avisa a tu administrador. | Proxmox 9.3 no consiguió registrar el número y por eso no creó la máquina (no queda nada a medias). | Vuelve a pulsar **Crear**; si se repite, avisa al administrador. |
+| El servidor «pve2» tiene Proxmox 9.1 y para conservar la identidad de la máquina necesita 9.2 o posterior. Actualiza ese servidor primero o elige otro. | Para conservar la identidad de la máquina (por ejemplo, al clonar en otro nodo) ese nodo tiene una versión de Proxmox demasiado antigua. | Actualiza el nodo de destino o elige otro. |
+| Las credenciales no son válidas… Si el token es correcto, puede que haya caducado: la política de tokens del clúster puede limitar su vida. Pide a tu administrador uno nuevo. | La política de tokens del clúster puede limitar cuánto dura un API Token; el tuyo pudo caducar (también a mitad de una sesión). | Pide un token nuevo (ver [Cómo se prepara un API Token](#cómo-se-prepara-pasos-para-el-administrador)). |
+| El certificado del servidor cambió. Podría ser un cambio legítimo (renovación del certificado, o renovación o rotación de la CA del clúster con «pvecm ca rotate») o un intento de suplantación. Verifica con tu administrador y, antes de aceptar, compara la huella SHA-256 con la que muestra «pvenode cert info» en el nodo. | La huella ya no coincide. Una renovación o rotación de la CA del clúster reemite los certificados de todos los nodos. | Ver [Si aparece «El certificado del servidor cambió»](#si-aparece-el-certificado-del-servidor-cambió). |
+| El almacenamiento «zfs-datos» no tiene activada la opción sparse: los discos que se crearán en él… reservarán todo su tamaño en ZFS (refreservation). … | Aviso V-T01 (o V-T02 «No se ha podido leer si «x» tiene sparse…»): los discos nacerán gruesos. | Marca la casilla si lo aceptas o pide al administrador `pvesm set zfs-datos --sparse 1`. Ver [Discos thin y gruesos](#discos-thin-y-gruesos). |
+| Los discos que reservan espacio cambiaron: revisa el resumen y vuelve a pulsar Crear. | Entre el resumen y **Crear**, el almacenamiento cambió su opción `sparse` (o el lote cambió). No se creó nada. | Revisa el resumen, vuelve a marcar la casilla si hace falta y pulsa **Crear**. |
 | No hay espacio suficiente en «local-lvm» para crear el disco. Libera espacio o elige otro almacenamiento. | El almacenamiento se llenó. | Reduce el tamaño, elige otro almacenamiento o libera espacio. |
 | El disco pide 200 GiB y «local-lvm» solo tiene 150 GiB libres. | Antes de enviar, ProxLaunch ve que no cabe. | Reduce el tamaño o cambia de almacenamiento. |
 | Ningún nodo tiene N GiB libres en un almacenamiento para discos… | En Automático ningún nodo tiene sitio. | Reduce los discos o libera espacio. |
@@ -5307,7 +5542,12 @@ por la etiqueta `proxlaunch` (o `lote-<código>`) o por el rango de números. Si
 
 **¿Puedo probar un lote sin crear nada?** Sí, con **Simular**. Solo lee del servidor.
 
-**¿Qué versiones de Proxmox funcionan?** De la **8.4** a la 9.2 (desde la 0.9; las versiones 8.0 a 8.3 ya no se admiten:
+**¿Por qué dice que mis discos «reservan todo su tamaño»?** Porque se crean en un almacenamiento ZFS que no tiene la opción
+`sparse`: cada disco reserva su tamaño completo. No es un fallo de ProxLaunch. Marca la casilla si lo aceptas, o pide a tu
+administrador que active `sparse` (y, para los discos ya creados, `zfs set refreservation=none …`). Ver
+[Discos thin y gruesos](#discos-thin-y-gruesos).
+
+**¿Qué versiones de Proxmox funcionan?** De la **8.4** a la 9.3 (desde la 0.9; las versiones 8.0 a 8.3 ya no se admiten:
 actualiza el servidor). Una versión más nueva se admite con un aviso. Con la rama 8 verás un aviso de que ya no recibe
 actualizaciones de seguridad: conviene pasar a Proxmox 9. Los privilegios de cloud-init y de esperar la IP cambian entre la
 8.x y la 9.x (ver [Privilegios opcionales](#privilegios-opcionales-no-forman-parte-del-rol)).
@@ -5537,6 +5777,9 @@ administrador.
 | **2FA (segundo factor)** | Un segundo paso de seguridad al iniciar sesión: normalmente un código de 6 números de una aplicación de tu teléfono. |
 | **Llavero** | El servicio de tu sistema (en Ubuntu, «Contraseñas y claves»; en Windows, el Administrador de credenciales) donde se guardan secretos. |
 | **Tarea (UPID)** | Al pedir crear una máquina, Proxmox abre una «tarea». El UPID es su identificador. |
+| **Disco thin / disco grueso** | Un disco **thin** ocupa solo lo que se escribe; uno **grueso** reserva todo su tamaño al crearse. Ver [Discos thin y gruesos](#discos-thin-y-gruesos). |
+| **`sparse` (ZFS)** | Opción de un almacenamiento ZFS de Proxmox: con `sparse 1` los discos nuevos son thin. Se activa con `pvesm set <almacenamiento> --sparse 1` y solo afecta a discos nuevos. |
+| **`refreservation` (ZFS)** | Propiedad de un volumen ZFS que le reserva espacio. `zfs set refreservation=none <pool>/<volumen>` deja el disco thin. ProxLaunch da la orden pero nunca la ejecuta. |
 | **Firmware (tipo de arranque)** | El programa con el que arranca la máquina: SeaBIOS (clásico) o UEFI (moderno). |
 | **TPM** | Un módulo de seguridad virtual; Windows 11 lo exige. |
 | **Agente de QEMU** | Un programa dentro del sistema invitado que permite al servidor comunicarse con él. |

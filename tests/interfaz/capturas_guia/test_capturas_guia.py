@@ -2229,3 +2229,45 @@ def test_93_resumen_fase_d(qtbot, entorno, lecturas_fase_d, tmp_path, guardar): 
     v.resumen.setMinimumWidth(460)
     qtbot.wait(150)
     guardar(v.resumen, "93-resumen-fase-d")
+
+
+# --- 10. Versión 0.9.1: discos thin y gruesos ------------------------------------------------
+
+
+def test_94_resumen_zfs_sin_sparse(qtbot, guardar):
+    """Resumen de una máquina con el disco y el EFI en un ZFS sin sparse: aviso V-T01 y casilla."""
+    from proxlaunch.interfaz.vistas.resumen import ResumenVM
+
+    from ..apoyo_v091 import cfg_efi, inv_con_storages, pintar, zfs
+
+    r = ResumenVM()
+    qtbot.addWidget(r)
+    r.setMinimumWidth(520)
+    r.show()
+    qtbot.waitExposed(r)
+    inv = inv_con_storages(zfs("zfs-datos", sparse=False, pool="tanque/vmdata"))
+    pintar(r, cfg_efi("zfs-datos", 32), inv)
+    qtbot.wait(200)
+    guardar(r, "94-resumen-zfs-sin-sparse")
+
+
+def test_95_informe_reservas_zfs(qtbot, guardar):
+    """Bloque «Discos que reservan todo su tamaño» del informe, con ids ficticios."""
+    from proxlaunch.interfaz.vistas.panel_reservas import PanelReservas
+    from proxlaunch.nucleo.ocupacion.ordenes import ReservaVM
+
+    def orden(vmid: int, n: int) -> str:
+        return f"zfs set refreservation=none tanque/vmdata/vm-{vmid}-disk-{n}"
+
+    reservas = (
+        ReservaVM(120, "srv-web-01", "pve1", "zfs-datos", (orden(120, 0), orden(120, 1))),
+        ReservaVM(121, "srv-web-02", "pve1", "zfs-datos", (orden(121, 0), orden(121, 1))),
+    )
+    p = PanelReservas()
+    qtbot.addWidget(p)
+    p.setMinimumWidth(820)
+    p.establecer(reservas)
+    p.show()
+    qtbot.waitExposed(p)
+    qtbot.wait(200)
+    guardar(p, "95-informe-reservas-zfs")

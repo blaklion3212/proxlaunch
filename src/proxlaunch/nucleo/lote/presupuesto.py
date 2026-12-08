@@ -21,7 +21,13 @@ from proxlaunch.nucleo.lote.modelos import (
     Severidad,
     UsoStorage,
 )
-from proxlaunch.nucleo.modelos.catalogo import Contenido, DetallePlantilla, Plantilla, Volumen
+from proxlaunch.nucleo.modelos.catalogo import (
+    Contenido,
+    DetallePlantilla,
+    DiscoPlantilla,
+    Plantilla,
+    Volumen,
+)
 from proxlaunch.nucleo.modelos.inventario import Inventario, Storage
 from proxlaunch.nucleo.modelos.origen import (
     DetalleClon,
@@ -85,8 +91,10 @@ def _modo_del_clon(
     return modo
 
 
-def _discos_pesados_del_clon(cfg: ConfiguracionVM, inv: Inventario) -> list[tuple[str, int, bool]]:
-    """Discos que copiaría un clon COMPLETO: ``(storage destino, bytes, es_disco_de_datos)``.
+def discos_de_clon_completo(
+    cfg: ConfiguracionVM, inv: Inventario
+) -> list[tuple[DiscoPlantilla, str, int]]:
+    """Discos que copiaría un clon COMPLETO: ``(disco de la plantilla, storage destino, bytes)``.
 
     Vacío si el clon es enlazado, la plantilla no se conoce o no se pudo leer. El tamaño del
     disco principal se sustituye por el pedido en ``ajustes.disco_gib`` si es mayor.
@@ -104,13 +112,21 @@ def _discos_pesados_del_clon(cfg: ConfiguracionVM, inv: Inventario) -> list[tupl
     # (QA-M4-12); no el primer disco de datos por orden de lista.
     principal_disco = disco_principal(plantilla.detalle)
     principal = principal_disco.clave if principal_disco is not None else None
-    resultado: list[tuple[str, int, bool]] = []
+    resultado: list[tuple[DiscoPlantilla, str, int]] = []
     for d in discos:
         tam = d.tamano_bytes or 0
         if d.clave == principal and detalle.ajustes.disco_gib is not None:
             tam = max(tam, detalle.ajustes.disco_gib * _GIB)
-        resultado.append((detalle.storage_destino or d.storage, tam, _es_disco_de_datos(d.clave)))
+        resultado.append((d, detalle.storage_destino or d.storage, tam))
     return resultado
+
+
+def _discos_pesados_del_clon(cfg: ConfiguracionVM, inv: Inventario) -> list[tuple[str, int, bool]]:
+    """Discos que copiaría un clon COMPLETO: ``(storage destino, bytes, es_disco_de_datos)``."""
+    return [
+        (storage, tam, _es_disco_de_datos(d.clave))
+        for d, storage, tam in discos_de_clon_completo(cfg, inv)
+    ]
 
 
 def _es_disco_de_datos(clave: str) -> bool:
@@ -248,7 +264,8 @@ def libre_de_clave(inv: Inventario, clave: ClavePresupuesto) -> tuple[int, bool]
     """``(libre_bytes, thin)`` de la clave, o ``None`` si ningún nodo tiene el storage.
 
     Compartido: el menor ``avail`` entre los nodos donde está activo (si en ninguno lo
-    está, entre todos).
+    está, entre todos). ``thin`` solo si TODOS los storages considerados son sobreasignables
+    (0.9.1): si discrepan, se toma el prudente (no thin).
     """
     if clave.ambito != COMPARTIDO:
         st = _storage_de(inv, clave.ambito, clave.storage)
@@ -262,7 +279,7 @@ def libre_de_clave(inv: Inventario, clave: ClavePresupuesto) -> tuple[int, bool]
     if not lecturas:
         return None
     activas = [s for s in lecturas if s.activo] or lecturas
-    return min(s.libre_bytes for s in activas), activas[0].es_thin
+    return min(s.libre_bytes for s in activas), all(s.es_thin for s in activas)
 
 
 def libres_iniciales(

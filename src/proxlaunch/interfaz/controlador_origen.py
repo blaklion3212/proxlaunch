@@ -41,7 +41,7 @@ from proxlaunch.interfaz.trabajadores import (
 )
 from proxlaunch.interfaz.vistas.selector_origen import PeticionFuente, SelectorOrigen
 from proxlaunch.nucleo.cloudinit.modelos import InfoCloudInitPlantilla
-from proxlaunch.nucleo.errores import CodigoError, ErrorProxLaunch
+from proxlaunch.nucleo.errores import ErrorProxLaunch, es_sesion_caducada
 from proxlaunch.nucleo.firewall.modelos import InfoFirewall
 from proxlaunch.nucleo.hardware_cluster.modelos import InfoHardwareCluster
 from proxlaunch.nucleo.lote.filas import filas_efectivas
@@ -639,7 +639,7 @@ class ControladorOrigen(QObject):
         if isinstance(clave, tuple) and len(clave) == 2 and isinstance(clave[1], Contenido):
             self._errores_lectura[clave] = error
         self._entregar()
-        if error.codigo == CodigoError.SESION_EXPIRADA:
+        if es_sesion_caducada(error):
             self.fallo.emit(error)
         else:
             self.mensaje.emit(texto_error(error))

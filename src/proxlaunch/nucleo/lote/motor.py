@@ -32,6 +32,7 @@ from proxlaunch.nucleo.lote.constantes import (
 from proxlaunch.nucleo.lote.cupos import ClaseCarga, CuposEjecucion, clase_de
 from proxlaunch.nucleo.lote.libro import Libro
 from proxlaunch.nucleo.lote.modelos import (
+    ESTADOS_CREADA,
     ESTADOS_DUDOSOS,
     ElementoPlan,
     EntradaLibro,
@@ -44,6 +45,7 @@ from proxlaunch.nucleo.lote.reconciliacion import reconciliar_incierta
 from proxlaunch.nucleo.modelos.inventario import Inventario
 from proxlaunch.nucleo.modelos.tarea import Desenlace, Etapa, ResultadoCreacion
 from proxlaunch.nucleo.modelos.vm import ConfiguracionVM, OrigenSO
+from proxlaunch.nucleo.ocupacion.lectura import leer_reservas
 from proxlaunch.nucleo.red.modelos import usa_red_clon
 from proxlaunch.nucleo.registro import enmascarar
 from proxlaunch.nucleo.reloj import Reloj
@@ -363,6 +365,7 @@ class MotorLote:
         (permisos, fuentes, plantillas) para construir las peticiones."""
         if libro.plan.catalogo is not None:
             inv = con_catalogo(inv, libro.plan.catalogo)
+        libro.inventario_reservas = inv  # para las reservas de una MV dudosa resuelta más tarde
         cupos = CuposEjecucion(
             inv,
             por_nodo=self._concurrencia_enlazado,
@@ -761,10 +764,28 @@ class MotorLote:
             red_final=res.red_final,
         )
         self._registrar(libro, entrada)
-        self._emitir(c, entrada)
+        self._emitir(c, entrada)  # el estado de la MV no espera a la lectura de sus reservas
+        self._leer_reservas(c, el, entrada)
         self._entregar_a_espera(c, el, entrada)
         self._evaluar_pausa(c, entrada)
         return self._fallo_de_nodo(entrada)
+
+    def _leer_reservas(self, c: _Corrida, el: ElementoPlan, entrada: EntradaLibro) -> None:
+        """Lee la config REAL de una MV recién creada con discos en un ZFS sin ``sparse`` y guarda
+        sus órdenes de ``refreservation`` en el libro (0.9.1). Una sola lectura, solo de MVs
+        creadas en esta ejecución, y nunca rompe el lote."""
+        if entrada.estado not in ESTADOS_CREADA:
+            return
+        self._guardar_reservas(c.libro, c.inv, el)
+
+    def _guardar_reservas(self, libro: Libro, inv: Inventario, el: ElementoPlan) -> None:
+        try:
+            reservas = leer_reservas(self._sesion.cliente, el.cfg, inv, el.nodo)
+        except Exception:  # defensa: leer_reservas ya es tolerante
+            _log.exception("Fallo inesperado al leer las reservas ZFS (vmid=%s)", el.vmid)
+            return
+        if reservas:
+            libro.registrar_reservas(el.vmid, reservas)
 
     @staticmethod
     def _descartar_espera(c: _Corrida, el: ElementoPlan) -> None:
@@ -898,6 +919,13 @@ class MotorLote:
         except Exception:
             _log.exception("Fallo al comprobar la MV dudosa (vmid=%s)", elemento.vmid)
             return
+        if (
+            entrada.estado in ESTADOS_DUDOSOS
+            and nueva.estado in ESTADOS_CREADA
+            and libro.inventario_reservas is not None
+        ):
+            # Una MV dudosa que resulta creada también puede tener discos que reservan espacio.
+            self._guardar_reservas(libro, libro.inventario_reservas, elemento)
         if elemento.cfg.esperar_ip and nueva.estado not in ESTADOS_DUDOSOS and nueva.ip is None:
             # QA-B3: la MV se resolvió tarde y nadie la sondeará: su IP queda «omitida», no vacía.
             nueva = libro.registrar_ip(elemento.vmid, ResultadoIp(EstadoIp.OMITIDA)) or nueva

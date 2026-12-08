@@ -675,6 +675,7 @@ def _llamadas(t: TransporteFalso, *, con_any_bridge: bool) -> list[tuple]:
             for c in t.llamadas
             if (con_any_bridge or (c.params or {}).get("type") != "any_bridge")
             and not _es_lectura_de_arquitectura(c)
+            and c.ruta != "/storage"  # 0.9.1: ``GET /storage`` (sparse/pool), una sola vez
         ),
         key=str,
     )
@@ -688,7 +689,9 @@ def test_rf_c0_2_el_descubrimiento_conserva_las_lecturas_de_0_7_0_y_solo_suma_an
     assert sorted(c.ruta for c in extra) == [f"/nodes/pve{i}/network" for i in (1, 2, 3)]
     # D2 solo suma la arquitectura: ``host-arch`` (9.2) y como mucho un estado por nodo
     lecturas_d2 = [c for c in t.llamadas if _es_lectura_de_arquitectura(c)]
-    assert len(t.llamadas) == len(LECTURAS_070) + 3 + len(lecturas_d2)
+    # 0.9.1 suma UNA petición ``GET /storage`` (cluster-wide, no por nodo)
+    assert [c.metodo for c in t.llamadas if c.ruta == "/storage"] == ["GET"]
+    assert len(t.llamadas) == len(LECTURAS_070) + 3 + len(lecturas_d2) + 1
     assert len(lecturas_d2) <= 1 + 3
     assert all(c.metodo == "GET" for c in t.llamadas)
     # Con la respuesta de 0.7.0 (solo interfaces y bridges) no aparece ninguna VNet.

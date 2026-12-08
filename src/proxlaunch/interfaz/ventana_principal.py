@@ -97,6 +97,7 @@ from proxlaunch.interfaz.textos_inventario import (
     texto_sin_conexion_inventario,
     texto_sin_version_inventario,
 )
+from proxlaunch.interfaz.textos_t import ClaveSparse, clave_sparse, texto_aviso_reservas_lote
 from proxlaunch.interfaz.trabajadores import (
     Lanzador,
     PuenteLote,
@@ -106,6 +107,7 @@ from proxlaunch.interfaz.trabajadores import (
     comprobar_dudosas_lote,
     comprobar_existencia,
     comprobar_vmid,
+    conservar_config,
     continuar_lote,
     crear_espera_ip,
     descubrir_y_comprobar_permisos,
@@ -120,6 +122,7 @@ from proxlaunch.interfaz.trabajadores import (
     leer_grupos_firewall,
     leer_lote_guardado,
     leer_reglas_grupo,
+    leer_reservas_de_vm,
     leer_xml_libvirt,
     olvidar_secretos_de_filas,
     olvidar_secretos_de_plan,
@@ -133,6 +136,7 @@ from proxlaunch.interfaz.trabajadores import (
     secretos_de_plan,
     simular_lote,
     simular_reintento,
+    storages_previos,
 )
 from proxlaunch.interfaz.vistas.barra_superior import BarraSuperior, cargar_svg, nombre_logotipo
 from proxlaunch.interfaz.vistas.bloque_lote import BloqueLote
@@ -155,7 +159,7 @@ from proxlaunch.nucleo.capacidades import Capacidades, Funcion
 from proxlaunch.nucleo.cloudinit.disponibilidad import disponibilidad_fase_b
 from proxlaunch.nucleo.csv_importacion.interpretacion import filas_lote, interpretar
 from proxlaunch.nucleo.csv_importacion.modelos import ResultadoImportacion, TablaCsv
-from proxlaunch.nucleo.errores import CodigoError, ErrorProxLaunch
+from proxlaunch.nucleo.errores import CodigoError, ErrorProxLaunch, es_sesion_caducada
 from proxlaunch.nucleo.firewall.modelos import LecturaGrupos, ReglaFirewall
 from proxlaunch.nucleo.hardware_cluster.modelos import InfoHardwareCluster
 from proxlaunch.nucleo.libvirt.correspondencias import proponer
@@ -179,8 +183,10 @@ from proxlaunch.nucleo.lote.filas import (
 from proxlaunch.nucleo.lote.informe import construir_informe, informe_desde_entradas
 from proxlaunch.nucleo.lote.libro import Libro
 from proxlaunch.nucleo.lote.modelos import (
+    ESTADOS_CREADA,
     ESTADOS_DUDOSOS,
     ESTADOS_EN_CURSO,
+    REGLAS_SPARSE,
     Algoritmo,
     CandidatoRollback,
     DefinicionLote,
@@ -211,10 +217,13 @@ from proxlaunch.nucleo.lotes_guardados.revalidacion import (
     sustituir,
 )
 from proxlaunch.nucleo.modelos.catalogo import Contenido, DetallePlantilla
-from proxlaunch.nucleo.modelos.inventario import Inventario
+from proxlaunch.nucleo.modelos.inventario import TIPOS_ZFS, ConfigStorage, Inventario
 from proxlaunch.nucleo.modelos.origen import DetalleClon
 from proxlaunch.nucleo.modelos.tarea import Desenlace, Etapa, ResultadoCreacion
 from proxlaunch.nucleo.modelos.vm import ConfiguracionVM, OrigenSO
+from proxlaunch.nucleo.ocupacion.clasificacion import ocupacion_vm
+from proxlaunch.nucleo.ocupacion.modelos import DiscoOcupacion
+from proxlaunch.nucleo.ocupacion.ordenes import ReservaVM
 from proxlaunch.nucleo.opciones.disponibilidad import disponibilidad_opciones
 from proxlaunch.nucleo.opciones.disponibilidad_c import disponibilidad_fase_c
 from proxlaunch.nucleo.opciones.disponibilidad_d import disponibilidad_fase_d
@@ -252,6 +261,10 @@ from proxlaunch.nucleo.reloj import Reloj, RelojCalendario, RelojCalendarioSiste
 from proxlaunch.nucleo.secreto import Secreto
 from proxlaunch.nucleo.servicios.conexion import CodigoAviso, ServicioConexion, Sesion
 from proxlaunch.nucleo.servicios.creacion import ServicioCreacion
+from proxlaunch.nucleo.servicios.descubrimiento import (
+    actualizar_config_storages,
+    releer_config_storages,
+)
 from proxlaunch.nucleo.validacion import Severidad, validar_vm
 
 _log = logging.getLogger("proxlaunch.interfaz.ventana")
@@ -358,6 +371,43 @@ class _OrigenLote:
 _SIN_GUARDAR: dict[str, object] = {}
 
 
+def _avisos_a_confirmar(plan: Plan) -> dict[tuple[str, str], tuple[float, ...]]:
+    """Avisos que el usuario confirma con casilla: V-T01/V-T02 por storage (discos y GiB) y los
+    V-L10 confirmables (bytes pedidos). La clave es ``(regla, storage)``."""
+    avisos: dict[tuple[str, str], tuple[float, ...]] = {}
+    for p in plan.problemas:
+        storage = p.params.get("storage", "")
+        try:
+            if p.regla in REGLAS_SPARSE:
+                avisos[(p.regla, storage)] = (
+                    float(p.params.get("discos", "0")),
+                    float(p.params.get("gib", "0")),
+                )
+            elif p.regla == "V-L10" and p.severidad == Severidad.AVISO_CONFIRMABLE:
+                avisos[(p.regla, f"{p.params.get('ambito', '')}/{storage}")] = (
+                    float(p.params.get("pedido_bytes", "0")),
+                )
+        except ValueError:
+            avisos[(p.regla, storage)] = (float("inf"),)  # dato ilegible: se trata como distinto
+    return avisos
+
+
+def _confirmacion_nueva(antes: Plan, despues: Plan) -> tuple[bool, bool]:
+    """``(sparse, thin)``: ¿el plan nuevo trae avisos de confirmación que el anterior no tenía, o
+    con más discos o más GiB? La casilla que marcó el usuario no vale para ellos."""
+    previos = _avisos_a_confirmar(antes)
+    sparse = thin = False
+    for clave, valor in _avisos_a_confirmar(despues).items():
+        anterior = previos.get(clave)
+        if anterior is not None and not any(n > a for n, a in zip(valor, anterior, strict=True)):
+            continue
+        if clave[0] in REGLAS_SPARSE:
+            sparse = True
+        else:
+            thin = True
+    return sparse, thin
+
+
 def diferencia_planes(antes: Plan, despues: Plan) -> str:
     """Texto breve de lo que cambió entre dos planes; vacío si son equivalentes (CA-L10.6)."""
     cambios: list[str] = []
@@ -365,6 +415,20 @@ def diferencia_planes(antes: Plan, despues: Plan) -> str:
         cambios.append(
             QCoreApplication.translate(
                 "VentanaPrincipal", "ahora hay errores que impiden crear el lote"
+            )
+        )
+    nuevo_sparse, nuevo_thin = _confirmacion_nueva(antes, despues)
+    if nuevo_sparse:
+        cambios.append(
+            QCoreApplication.translate(
+                "VentanaPrincipal",
+                "ahora hay discos en ZFS sin sparse que debes confirmar",
+            )
+        )
+    if nuevo_thin:
+        cambios.append(
+            QCoreApplication.translate(
+                "VentanaPrincipal", "ahora hay un exceso de espacio que debes confirmar"
             )
         )
     previos = {e.indice: e for e in antes.elementos}
@@ -399,6 +463,15 @@ def _ip_fija_de(cfg: ConfiguracionVM) -> str | None:
     ci = cfg.cloudinit
     tarjeta = ci.tarjeta(0) if ci is not None else None
     return tarjeta.ip if tarjeta is not None and tarjeta.ip else None
+
+
+def _ocupacion_de(cfg: ConfiguracionVM, inv: Inventario) -> tuple[DiscoOcupacion, ...]:
+    """Etiquetas de ocupación de los discos de ``cfg``; si los datos aún no valen (formulario a
+    medias) no hay etiquetas: lo que esté mal ya lo marca la validación."""
+    try:
+        return ocupacion_vm(cfg, inv)
+    except (AttributeError, TypeError, ValueError, KeyError, ErrorProxLaunch):
+        return ()
 
 
 class VentanaPrincipal(QMainWindow):
@@ -1020,7 +1093,7 @@ class VentanaPrincipal(QMainWindow):
 
     def _manejar_fallo(self, error: ErrorProxLaunch, *, durante: str = "") -> None:
         """Gestiona el error de una operación de red; reabre la conexión si expiró."""
-        if error.codigo == CodigoError.SESION_EXPIRADA:
+        if es_sesion_caducada(error):
             self.abrir_conexion(texto_error(error))
             return
         self._errores_sesion = [texto_error(error)]
@@ -1204,11 +1277,14 @@ class VentanaPrincipal(QMainWindow):
         self._refrescar_botones_red()
         if inv is None:
             return
+        previos = storages_previos(inv)  # la relectura no trae sparse ni pool: se conservan
         for nodo, (storages, bridges, *resto) in recuperados.items():
-            inv.storages[nodo] = tuple(storages)
+            inv.storages[nodo] = tuple(conservar_config(storages, previos, inv.config_storages))
             inv.bridges[nodo] = tuple(bridges)
             if resto:  # ``storages_todos`` sale de la misma respuesta (origen del SO)
-                inv.storages_todos[nodo] = tuple(resto[0])
+                inv.storages_todos[nodo] = tuple(
+                    conservar_config(resto[0], previos, inv.config_storages)
+                )
             if len(resto) > 1:  # fase C: VNets de SDN del nodo (lectura tolerante)
                 redes = resto[1]
                 inv.redes_sdn[nodo] = redes.vnets
@@ -1249,10 +1325,18 @@ class VentanaPrincipal(QMainWindow):
     def _tras_recargar_nodo(self, sesion: Sesion, r: tuple[Any, ...]) -> None:
         if sesion is not self._sesion:
             return  # otra sesión: el nodo leído ya no corresponde al inventario actual
+        previos = storages_previos(self._inv)  # la relectura no trae sparse ni pool: se conservan
         if self._inv is not None and len(r) > 3:
-            self._inv.storages_todos[r[0]] = tuple(r[3])
+            self._inv.storages_todos[r[0]] = tuple(
+                conservar_config(r[3], previos, self._inv.config_storages)
+            )
         # Fase C: «Recargar nodo» trae también las VNets (RedesNodo) del nodo.
-        self.formulario.actualizar_recursos_nodo(r[0], r[1], r[2], r[4] if len(r) > 4 else None)
+        self.formulario.actualizar_recursos_nodo(
+            r[0],
+            conservar_config(r[1], previos, self._inv.config_storages if self._inv else None),
+            r[2],
+            r[4] if len(r) > 4 else None,
+        )
         # Fase D: la lectura trajo la arquitectura del nodo (solo si no se conocía).
         if self._inv is not None and len(r) > 5 and r[5] is not None:
             self._inv.arquitecturas[r[0]] = r[5]
@@ -1271,12 +1355,14 @@ class VentanaPrincipal(QMainWindow):
             al_fallar=lambda e: self._manejar_fallo(e, durante="al comprobar el VMID"),
         )
 
-    def _tras_comprobar_vmid(self, resultado: tuple[int, str | None]) -> None:
-        vmid, siguiente = resultado
-        if siguiente is None:
+    def _tras_comprobar_vmid(self, resultado: tuple[Any, ...]) -> None:
+        """``(vmid, siguiente, extra)``; el 3.er elemento (el motivo, 9.3) puede faltar."""
+        vmid, siguiente, *resto = resultado
+        extra: dict[str, str] | None = resto[0] if resto else ({} if siguiente else None)
+        if extra is None:
             self.formulario.limpiar_vmid_ocupado()
         else:
-            self.formulario.marcar_vmid_ocupado(vmid, siguiente)
+            self.formulario.marcar_vmid_ocupado(vmid, siguiente, extra)
 
     # --- Validación en vivo -----------------------------------------------------------
 
@@ -1308,7 +1394,7 @@ class VentanaPrincipal(QMainWindow):
             # ejemplo y no se validan (V-L02..V-L07 ya los cubren).
             nombres = self.bloque_lote.nombres_previstos()
             cfg.nombre = nombres[0] if nombres else ""
-            cfg.vmid = self.bloque_lote.definicion(cfg).vmid_inicial or inv.proximo_vmid
+            cfg.vmid = self.bloque_lote.definicion(cfg).vmid_inicial or inv.vmid_sugerido
         # Fase A: se valida con las etiquetas fijas y la descripción final, como al crear.
         cfg_validar = self._cfg_preparada(cfg, sesion, inv, self._id_lote_de_uno())
         problemas = (
@@ -1361,6 +1447,7 @@ class VentanaPrincipal(QMainWindow):
             permisos=inv.catalogo.permisos if inv.catalogo is not None else None,
             arquitectura=self.formulario.arquitectura_actual,
             cambios_arquitectura=self.formulario.cambios_arquitectura,
+            ocupacion=_ocupacion_de(cfg_validar, inv),
         )
 
     # --- Creación ---------------------------------------------------------------------
@@ -1383,9 +1470,32 @@ class VentanaPrincipal(QMainWindow):
             self.statusBar().showMessage(bloqueantes[0])
             self._timer_validar.start()
             return
-        self._creando = True
-        self._upid_recibido = None
+        self._creando = True  # antes de cualquier lectura: un segundo clic no hace nada
+        # RF-T4.8: el administrador pudo activar sparse sin que haya que reconectar.
+        self._releer_sparse_y(self._crear_tras_releer)
+
+    def _crear_tras_releer(self, _cambio: bool) -> None:
+        """Segunda mitad de «Crear»: vuelve a validar V-T01/V-T02 con lo que se enviaría (sin
+        depender del temporizador) y, si lo que reserva ya no es lo que confirmó el usuario,
+        no crea nada y vuelve a pedir la casilla."""
+        sesion, inv = self._sesion, self._inv
+        if sesion is None or inv is None:
+            self._creando = False
+            self.resumen.liberar()
+            return
         cfg, _ = self.origen.resolver(self.formulario.configuracion())
+        if self._clave_sparse_de(cfg, sesion, inv) != self.resumen.clave_sparse:
+            self._creando = False
+            self.resumen.liberar()
+            self.statusBar().showMessage(
+                self.tr(
+                    "Los discos que reservan espacio cambiaron: revisa el resumen y vuelve a "
+                    "pulsar Crear."
+                )
+            )
+            self._timer_validar.start()
+            return
+        self._upid_recibido = None
         self._cfg_creacion = cfg
         self._bloquear_edicion(True)
         self.progreso.iniciar()
@@ -1394,6 +1504,52 @@ class VentanaPrincipal(QMainWindow):
         plan = self._plan_de_uno(cfg, sesion)
         self._iniciar_lote(plan, inv, modo_uno=True)
         self._timer_validar.start()
+
+    def _clave_sparse_de(
+        self, cfg: ConfiguracionVM, sesion: Sesion, inv: Inventario
+    ) -> ClaveSparse:
+        """V-T01/V-T02 de ``cfg`` tal como se enviaría, validada ahora mismo."""
+        preparada = self._cfg_preparada(cfg, sesion, inv, self._id_lote_de_uno())
+        return clave_sparse(validar_vm(preparada, inv, sesion.capacidades))
+
+    def _releer_sparse_y(self, continuar: Callable[[bool], None]) -> None:
+        """Relee ``GET /storage`` (una petición, en segundo plano) y sigue con ``continuar``.
+
+        ``cambio`` es ``True`` si cambió ``sparse`` (o ``pool``…) de algún storage: así un ``pvesm
+        set … --sparse 1`` hecho por el administrador se nota sin reconectar (RF-T4.8). Si la
+        lectura falla se conserva lo anterior y se sigue. Sin ningún storage ZFS en el inventario
+        no se hace la petición: ``continuar(False)`` se llama en el acto.
+        """
+        sesion, inv = self._sesion, self._inv
+        hay_zfs = inv is not None and any(
+            st.tipo in TIPOS_ZFS
+            for lista in (*inv.storages.values(), *inv.storages_todos.values())
+            for st in lista
+        )
+        if sesion is None or not hay_zfs:
+            continuar(False)  # sin ZFS en el clúster no hay nada que pueda cambiar: sin petición
+            return
+        self._lanzador.lanzar(
+            releer_config_storages,
+            sesion,
+            al_terminar=lambda config: self._tras_releer_sparse(sesion, config, continuar),
+            al_fallar=lambda _e: continuar(False),
+        )
+
+    def _tras_releer_sparse(
+        self,
+        sesion: Sesion,
+        config: dict[str, ConfigStorage] | None,
+        continuar: Callable[[bool], None],
+    ) -> None:
+        inv = self._inv
+        cambio = False
+        if config is not None and inv is not None and sesion is self._sesion:
+            cambio = actualizar_config_storages(inv, config)
+            if cambio:
+                self.formulario.establecer_inventario(inv)
+                self.bloque_lote.establecer_inventario(inv)
+        continuar(cambio)
 
     def _plan_de_uno(self, cfg: ConfiguracionVM, sesion: Sesion) -> Plan:
         """Plan de una sola máquina con el nombre, VMID y nodo que escribió el usuario."""
@@ -1659,10 +1815,14 @@ class VentanaPrincipal(QMainWindow):
             self._desbloquear()
         if error is not None:
             if error.codigo == CodigoError.VMID_OCUPADO and cfg is not None:
-                self.formulario.marcar_vmid_ocupado(cfg.vmid, error.params.get("siguiente"))
+                self.formulario.marcar_vmid_ocupado(
+                    cfg.vmid,
+                    error.params.get("siguiente"),
+                    {k: v for k, v in error.params.items() if k == "motivo"},
+                )
             elif error.codigo == CodigoError.NODO_NO_DISPONIBLE:
                 self._descubrir()  # CA-13.7: se ofrece volver a elegir con datos frescos
-            elif error.codigo == CodigoError.SESION_EXPIRADA:
+            elif es_sesion_caducada(error):
                 self.abrir_conexion(texto_error(error))
         self._timer_validar.start()
 
@@ -1960,9 +2120,21 @@ class VentanaPrincipal(QMainWindow):
         self.resumen_lote.establecer_reintento(self._reintento is not None)
         self.resumen_lote.mostrar_planificando()
         self._pila_derecha.setCurrentIndex(1)
+        gen = self._gen_plan
+        # RF-T4.8: se relee ``GET /storage`` justo antes, para notar un ``sparse`` cambiado fuera.
+        self._releer_sparse_y(
+            lambda _cambio: self._lanzar_planificacion(definicion, simulando, gen)
+        )
+
+    def _lanzar_planificacion(self, definicion: DefinicionLote, simulando: bool, gen: int) -> None:
+        if gen != self._gen_plan:
+            return  # se canceló la preparación mientras se releía el almacenamiento
+        sesion, inv = self._sesion, self._inv
+        if sesion is None or inv is None:
+            self._planificando = False
+            return
         vf = self._version_forzada(sesion)
         reloj = self._deps.reloj
-        gen = self._gen_plan
         contexto = self._contexto_notas(sesion)
         if simulando and self._reintento is not None:
             # B6: con un reintento pendiente se simula el plan del reintento, no un lote nuevo.
@@ -2018,7 +2190,7 @@ class VentanaPrincipal(QMainWindow):
         self._planificando = False
         self._iniciando_lote = False
         self.resumen_lote.mostrar_error(error)
-        if error.codigo == CodigoError.SESION_EXPIRADA:
+        if es_sesion_caducada(error):
             self.abrir_conexion(texto_error(error))
         self._timer_validar.start()
 
@@ -2119,7 +2291,12 @@ class VentanaPrincipal(QMainWindow):
         if plan.es_simulacion or edad > PLAN_MAX_EDAD_S:
             self._replanificar(plan)
         else:
-            self._confirmar_e_iniciar(plan)
+            # RF-T4.8: si cambió ``sparse`` desde que se hizo el plan, se vuelve a planificar.
+            self._releer_sparse_y(
+                lambda cambio: (
+                    self._replanificar(plan) if cambio else self._confirmar_e_iniciar(plan)
+                )
+            )
 
     def _replanificar(self, plan: Plan) -> None:
         sesion = self._sesion
@@ -2571,6 +2748,9 @@ class VentanaPrincipal(QMainWindow):
             con_ajustes=len(self.progreso_lote.vmids_con_ajustes_pendientes()),
         )
         self.statusBar().showMessage(texto_barra(entradas))
+        reservan = len({r.vmid for r in lote.libro.reservas()}) if lote.libro is not None else 0
+        if reservan:  # 0.9.1: las órdenes ZFS están en el informe, no en este panel
+            self.progreso_lote.mostrar_aviso(texto_aviso_reservas_lote(reservan))
         self._accion_ultimo_lote.setEnabled(True)
         self._actualizar_espera_ui(lote)
         self._refrescar_botones_red()
@@ -2637,6 +2817,13 @@ class VentanaPrincipal(QMainWindow):
         )
         # Clon PARCIAL con ajustes pendientes (E-O24): se puede reintentar sin crear otra máquina.
         self.progreso.ofrecer_reintentar_ajustes(tiene_ajustes_pendientes(e))
+        # 0.9.1: órdenes ZFS de la máquina creada (solo si quedó con discos que reservan espacio).
+        lote = self._lote
+        if lote is not None and lote.libro is not None and e.estado in ESTADOS_CREADA:
+            vmid = e.elemento.vmid
+            self.progreso.mostrar_reservas(
+                tuple(r for r in lote.libro.reservas() if r.vmid == vmid)
+            )
 
     def _reintentar_ajustes_uno(self) -> None:
         """«Reintentar ajustes» de una sola máquina: mismo camino que el lote, solo los PUT."""
@@ -2686,6 +2873,7 @@ class VentanaPrincipal(QMainWindow):
         else:
             estado = EstadoMV(resultado.desenlace.value)
         try:
+            era_dudosa = lote.libro.entrada(resultado.vmid).estado in ESTADOS_DUDOSOS
             nueva = lote.libro.resolver(
                 resultado.vmid,
                 estado,
@@ -2699,6 +2887,8 @@ class VentanaPrincipal(QMainWindow):
             _log.warning("No se pudo actualizar el libro tras comprobar", exc_info=True)
             return
         lote.puente.observar(nueva)
+        if era_dudosa and nueva.estado in ESTADOS_CREADA:
+            self._leer_reservas_tras_comprobar(lote, nueva)
         # «Deshacer…» solo se ofrece si la máquina es elegible (p. ej. una rescatada sin
         # etiquetas no lo es: no hay forma de demostrar que es nuestra).
         candidatos = ServicioRollback(lote.sesion, self._deps.reloj).elegibles(
@@ -2708,6 +2898,29 @@ class VentanaPrincipal(QMainWindow):
         )
         if not any(c.elegible for c in candidatos):
             self.progreso.boton_deshacer.setVisible(False)
+
+    def _leer_reservas_tras_comprobar(self, lote: _Lote, entrada: EntradaLibro) -> None:
+        """Una máquina dudosa que resulta creada también puede reservar espacio en ZFS: se lee su
+        config en segundo plano (solo GET) y se muestran sus órdenes en el panel (0.9.1)."""
+        el = entrada.elemento
+        self._lanzador.lanzar(
+            leer_reservas_de_vm,
+            lote.sesion,
+            el.cfg,
+            lote.inv,
+            el.nodo,
+            al_terminar=lambda r: self._tras_leer_reservas_uno(lote, el.vmid, r),
+            al_fallar=lambda e: _log.warning("Sin reservas ZFS tras comprobar: %s", e),
+        )
+
+    def _tras_leer_reservas_uno(
+        self, lote: _Lote, vmid: int, reservas: tuple[ReservaVM, ...]
+    ) -> None:
+        if lote.libro is None or lote is not self._lote:
+            return
+        if reservas:
+            lote.libro.registrar_reservas(vmid, reservas)
+        self.progreso.mostrar_reservas(tuple(r for r in lote.libro.reservas() if r.vmid == vmid))
 
     def _resolver_uno_sin_confirmar(self, cfg: ConfiguracionVM) -> EntradaLibro | None:
         """Tras «Comprobar» halla una máquina sin etiqueta del lote: el libro la marca así."""
@@ -3498,7 +3711,7 @@ class VentanaPrincipal(QMainWindow):
     ) -> None:
         if gen != self._gen_libvirt or dialogo is not self._dialogo_libvirt:
             return  # archivo abandonado, sesión nueva o diálogo cerrado
-        if error is not None and error.codigo == CodigoError.SESION_EXPIRADA:
+        if error is not None and es_sesion_caducada(error):
             self._manejar_fallo(error, durante="al leer el XML")
         dialogo.establecer_resultado(dominio, error)
 

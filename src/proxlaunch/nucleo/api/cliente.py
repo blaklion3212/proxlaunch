@@ -33,7 +33,9 @@ from proxlaunch.nucleo.hardware_cluster.modelos import (
 from proxlaunch.nucleo.modelos.catalogo import Contenido, Plantilla, Snippet, Volumen
 from proxlaunch.nucleo.modelos.cpu import RE_CPU_PERSONALIZADA
 from proxlaunch.nucleo.modelos.inventario import (
+    TIPOS_ZFS,
     Bridge,
+    ConfigStorage,
     Nodo,
     RecursoVM,
     RedVirtual,
@@ -43,6 +45,7 @@ from proxlaunch.nucleo.modelos.inventario import (
     VMRemota,
 )
 from proxlaunch.nucleo.modelos.tarea import EstadoTarea
+from proxlaunch.nucleo.ocupacion.ordenes import pool_valido
 from proxlaunch.nucleo.origen.constantes import PARO_SIN_PROGRESO_S
 from proxlaunch.nucleo.origen.nombres import validar_volid
 from proxlaunch.nucleo.red.modelos import RE_NOMBRE_RED
@@ -79,6 +82,11 @@ _RE_ETIQUETAS = re.compile(r"[;, ]+")
 # Fase D (0.9): topes de lo que se lee de los mapeos y de las CPU (datos no confiables, RNF-D2).
 MAX_NODO_RECURSOS: Final = 64  # nombre de nodo en /cluster/resources
 MAX_ARQUITECTURA: Final = 32  # ``host-arch``
+MAX_ID_STORAGE: Final = 255  # id de storage (texto no confiable que se muestra en avisos)
+MAX_PORTAL: Final = 255  # ``portal`` de ZFS sobre iSCSI (solo se muestra)
+# ``preallocation`` de los storages de archivos (0.9.1); ``metadata`` es el valor por defecto
+PREALLOCATION_VALIDOS: Final = frozenset({"off", "metadata", "falloc", "full"})
+TIPOS_CON_PREALLOCATION: Final = frozenset({"dir", "nfs", "cifs", "btrfs"})
 MAX_TEXTO_MAPEO: Final = 256  # descripción de un mapeo o de una entrada, y mensajes de check-node
 MAX_MAPEOS: Final = 512  # mapeos leídos por tipo
 MAX_ENTRADAS_MAPEO: Final = 64  # líneas ``map[]`` por mapeo
@@ -114,6 +122,30 @@ def _como_bool(valor: Any, defecto: bool = False) -> bool:
     if valor is None:
         return defecto
     return str(valor).strip().lower() in ("1", "true", "yes", "on")
+
+
+def _bool_o_none(valor: Any) -> bool | None:
+    """0/1, ``true``/``false`` (también como texto) a ``bool``; cualquier otra cosa, ``None``."""
+    if isinstance(valor, bool):
+        return valor
+    if isinstance(valor, int):
+        return {0: False, 1: True}.get(valor)
+    if isinstance(valor, str):
+        return {"0": False, "1": True, "false": False, "true": True}.get(valor.strip().lower())
+    return None
+
+
+def _normalizar_contenido(texto: str) -> frozenset[str]:
+    """Tipos de contenido de un storage; ``vm-vol`` (PVE 9.3) implica ``images``.
+
+    Desde 9.3 un storage puede publicar ``vm-vol`` en vez de ``images`` (equivalencia oficial:
+    ``images = vm-vol + vm-state``). ``vm-state`` o ``ct-vol`` solos no admiten discos de MV:
+    no se les añade nada. Todo el filtrado por contenido del programa parte de este resultado.
+    """
+    contenido = {c.strip() for c in texto.split(",") if c.strip()}
+    if "vm-vol" in contenido:
+        contenido.add("images")
+    return frozenset(contenido)
 
 
 def _formatos_de(valor: Any) -> frozenset[str] | None:
@@ -322,12 +354,15 @@ class ClienteProxmox:
         )
         resultado: list[Storage] = []
         for e in data if isinstance(data, list) else []:
-            if not isinstance(e, dict) or not e.get("storage"):
+            id_storage = (
+                _texto_saneado(e.get("storage"), MAX_ID_STORAGE) if isinstance(e, dict) else ""
+            )
+            if not isinstance(e, dict) or not id_storage:
                 continue
-            contenido = frozenset(c.strip() for c in str(e.get("content", "")).split(",") if c)
+            contenido = _normalizar_contenido(str(e.get("content", "")))
             resultado.append(
                 Storage(
-                    id=str(e["storage"]),
+                    id=id_storage,
                     tipo=str(e.get("type", "")),
                     contenido=contenido,
                     compartido=_como_bool(e.get("shared")),
@@ -339,6 +374,39 @@ class ClienteProxmox:
                     if con_formatos
                     else None,
                 )
+            )
+        return resultado
+
+    def config_storages(self) -> dict[str, ConfigStorage]:
+        """``GET /storage``: opciones (``sparse``, ``pool``, ``preallocation``) por id de storage.
+
+        Configuración del clúster, común a todos los nodos (una sola petición por descubrimiento).
+        Tolerante: un campo con un tipo inesperado queda en ``None`` (desconocido, nunca «falso»).
+        ``sparse`` ausente en un storage ZFS equivale a ``False`` (valor por defecto de Proxmox)
+        porque la lectura fue correcta; en los demás tipos queda ``None``. Un permiso insuficiente
+        o un fallo lanzan ``ErrorProxLaunch``: lo captura el descubrimiento.
+        """
+        data = self._llamar("GET", "/storage")
+        resultado: dict[str, ConfigStorage] = {}
+        for e in data if isinstance(data, list) else []:
+            id_storage = (
+                _texto_saneado(e.get("storage"), MAX_ID_STORAGE) if isinstance(e, dict) else ""
+            )
+            if not isinstance(e, dict) or not id_storage:
+                continue
+            tipo = e.get("type")
+            es_zfs = tipo in TIPOS_ZFS
+            sparse = _bool_o_none(e["sparse"]) if "sparse" in e else (False if es_zfs else None)
+            pool = e.get("pool")
+            portal = _texto_saneado(e.get("portal"), MAX_PORTAL) if es_zfs else ""
+            prealloc = e.get("preallocation")
+            if prealloc is None and tipo in TIPOS_CON_PREALLOCATION:
+                prealloc = "metadata"  # valor por defecto de Proxmox (lectura correcta)
+            resultado[id_storage] = ConfigStorage(
+                sparse=sparse,
+                pool=pool if pool_valido(pool) else None,
+                preallocation=prealloc if prealloc in PREALLOCATION_VALIDOS else None,
+                portal=portal or None,
             )
         return resultado
 
@@ -405,20 +473,26 @@ class ClienteProxmox:
             raise ErrorProxLaunch(CodigoError.DESCONOCIDO, {}, f"nextid inesperado: {data!r}")
         return valor
 
-    def vmid_libre(self, vmid: int) -> bool:
-        """``GET /cluster/nextid?vmid=``: ``True`` si el VMID está libre en todo el clúster.
+    def estado_vmid(self, vmid: int) -> str:
+        """``GET /cluster/nextid?vmid=``: ``"libre"``, ``"ocupado"`` o ``"usado_antes"`` (9.3).
 
-        Un 400 por ``vmid`` (ya existe) es ``False``; cualquier otro error se propaga.
+        Un 400 por ``vmid`` (ya existe o «usado antes») no es «libre»; cualquier otro error se
+        propaga, también ``VMID_FUERA_DE_POLITICA`` (9.3): un VMID fuera del rango del clúster no
+        está «ocupado» y no tiene sentido seguir probando los siguientes.
         """
         try:
             self._llamar("GET", "/cluster/nextid", params={"vmid": vmid})
         except ErrorProxLaunch as e:
-            if e.codigo == CodigoError.VMID_OCUPADO or (
-                e.codigo == CodigoError.PARAMETRO_INVALIDO and e.params.get("campo") == "vmid"
-            ):
-                return False
+            if e.codigo == CodigoError.VMID_OCUPADO:
+                return "usado_antes" if e.params.get("motivo") == "usado_antes" else "ocupado"
+            if e.codigo == CodigoError.PARAMETRO_INVALIDO and e.params.get("campo") == "vmid":
+                return "ocupado"
             raise
-        return True
+        return "libre"
+
+    def vmid_libre(self, vmid: int) -> bool:
+        """``True`` si el VMID está libre en todo el clúster (ver ``estado_vmid``)."""
+        return self.estado_vmid(vmid) == "libre"
 
     def vms_visibles(self) -> list[VMRemota]:
         """``GET /cluster/resources?type=vm``: solo lo que el usuario puede ver (LAB-L11)."""

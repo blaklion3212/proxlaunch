@@ -11,6 +11,7 @@ from proxlaunch.nucleo.agente.modelos import ResultadoIp
 from proxlaunch.nucleo.errores import ErrorProxLaunch
 from proxlaunch.nucleo.modelos.catalogo import CatalogoServidor
 from proxlaunch.nucleo.modelos.vm import ConfiguracionVM
+from proxlaunch.nucleo.ocupacion.ordenes import ReservaVM
 from proxlaunch.nucleo.opciones.modelos import OpcionesLote, OpcionesParciales
 from proxlaunch.nucleo.red.modelos import TarjetaFinal
 from proxlaunch.nucleo.transferencias.modelos import RegistroTransferencia
@@ -33,6 +34,10 @@ class PoliticaThin(StrEnum):
     BLOQUEAR = "bloquear"
     ADVERTIR = "advertir"
     CONFIRMAR_CON_TOPE = "confirmar_con_tope"
+
+
+# Avisos confirmables de ZFS sin ``sparse`` (0.9.1): tienen su propia casilla (no la de thin).
+REGLAS_SPARSE = frozenset({"V-T01", "V-T02"})
 
 
 class Severidad(StrEnum):
@@ -167,7 +172,16 @@ class Plan:
 
     @property
     def requiere_confirmacion_thin(self) -> bool:
-        return any(p.severidad == Severidad.AVISO_CONFIRMABLE for p in self.problemas)
+        """Hay un aviso confirmable de sobreasignación (V-L10); no cuenta V-T01/V-T02."""
+        return any(
+            p.severidad == Severidad.AVISO_CONFIRMABLE and p.regla not in REGLAS_SPARSE
+            for p in self.problemas
+        )
+
+    @property
+    def requiere_confirmacion_sparse(self) -> bool:
+        """Hay un V-T01 o V-T02 (ZFS sin ``sparse``): casilla propia, distinta de la thin."""
+        return any(p.regla in REGLAS_SPARSE for p in self.problemas)
 
 
 class MotivoReparto(StrEnum):
@@ -210,6 +224,8 @@ ESTADOS_EN_CURSO = frozenset(
     }
 )
 ESTADOS_DUDOSOS = frozenset({EstadoMV.CONEXION_PERDIDA, EstadoMV.TIEMPO_AGOTADO})
+# MVs que existen tras la ejecución (a ellas se les leen las órdenes ZFS, 0.9.1)
+ESTADOS_CREADA = frozenset({EstadoMV.OK, EstadoMV.CON_AVISOS, EstadoMV.PARCIAL})
 
 
 class MotivoNoEnviada(StrEnum):
@@ -347,3 +363,6 @@ class InformeLote:
     por_filas: bool = False  # la interfaz muestra la configuración de cada MV (CA-C08.8)
     # MVP 4: archivos subidos/descargados en la sesión
     transferencias: tuple[RegistroTransferencia, ...] = ()
+    # 0.9.1: órdenes ``zfs set refreservation=none`` de las MVs creadas en ZFS sin ``sparse``
+    # (solo creadas y no deshechas); ``()`` si no hay nada que corregir
+    reservas: tuple[ReservaVM, ...] = ()

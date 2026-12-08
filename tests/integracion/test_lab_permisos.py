@@ -186,7 +186,12 @@ def test_sin_datastore_audit_no_cambia_nada_ni_avisa(sesion_sin, vms):
         assert permisos_faltantes_detalle(s) == []  # no es obligatorio (AllocateSpace basta)
         assert s.avisos == []
         inv = descubrir(s)
-        assert {st.id for st in inv.storages[lab.NODO]} == {"local", "lab-lvmthin"}
+        assert {st.id for st in inv.storages[lab.NODO]} == {
+            "local",
+            "lab-lvmthin",
+            "lab-zfs",
+            "lab-zfs-sparse",
+        }
         r = _crear(s, _cfg(vms(9036), firmware=Firmware.OVMF, discos=[Disco("local", 1)]), inv)
         assert r.desenlace == Desenlace.OK, r
 

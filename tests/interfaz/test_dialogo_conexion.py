@@ -109,7 +109,7 @@ def test_selector_de_version_se_puebla_desde_versiones_conocidas(crear):
     datos = [d.combo_version.itemData(i) for i in range(d.combo_version.count())]
     assert datos == [None, *VERSIONES_CONOCIDAS]
     assert d.combo_version.itemText(0) == "Detectada"
-    assert d.combo_version.itemText(d.combo_version.count() - 1) == "9.2"
+    assert d.combo_version.itemText(d.combo_version.count() - 1) == "9.3"
     assert d.combo_version.currentData() is None
 
 

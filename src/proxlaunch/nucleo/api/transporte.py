@@ -17,7 +17,7 @@ import requests
 import urllib3
 from requests.adapters import HTTPAdapter
 
-from proxlaunch.nucleo.api.autenticacion import AutenticadorTicket
+from proxlaunch.nucleo.api.autenticacion import AutenticadorTicket, AutenticadorToken
 from proxlaunch.nucleo.api.multipart import CuerpoMultipart, SubidaCancelada
 from proxlaunch.nucleo.api.traductor_errores import (
     ESTADOS_NODO_CAIDO,
@@ -593,6 +593,7 @@ class TransporteHttp:
             resp.text if crudo is None else crudo.decode("utf-8", "replace"),
             nodo=nodo_de_ruta(ruta),
             sesion_ticket=isinstance(self._auth, AutenticadorTicket),
+            token=isinstance(self._auth, AutenticadorToken),
         )
 
     @staticmethod

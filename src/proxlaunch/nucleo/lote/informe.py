@@ -21,9 +21,11 @@ from proxlaunch.nucleo.libvirt.validacion import conserva_mac
 from proxlaunch.nucleo.lote.constantes import LINEAS_LOG_TAREA
 from proxlaunch.nucleo.lote.libro import Libro
 from proxlaunch.nucleo.lote.modelos import (
+    ESTADOS_CREADA,
     ElementoPlan,
     EntradaLibro,
     EstadoMV,
+    EstadoRollback,
     InformeLote,
     MetadatosInforme,
     Plan,
@@ -32,6 +34,7 @@ from proxlaunch.nucleo.lote.modelos import (
 )
 from proxlaunch.nucleo.modelos.origen import DetalleImportacion
 from proxlaunch.nucleo.modelos.vm import ConfiguracionVM
+from proxlaunch.nucleo.ocupacion.ordenes import ReservaVM
 from proxlaunch.nucleo.reloj import Reloj
 from proxlaunch.nucleo.servicios.creacion import (
     AJUSTE_FIREWALL_OPCIONES,
@@ -226,7 +229,23 @@ def construir_informe(
         reloj.ahora(),
         ocultar,
         transferencias,
+        libro.reservas(),
     )
+
+
+def _reservas_vigentes(
+    reservas: Sequence[ReservaVM],
+    entradas: Sequence[EntradaLibro],
+    rollback: Sequence[ResultadoRollback],
+) -> tuple[ReservaVM, ...]:
+    """Solo las reservas de MVs creadas y NO deshechas: las fallidas o borradas no aparecen."""
+    creadas = {e.elemento.vmid for e in entradas if e.estado in ESTADOS_CREADA}
+    deshechas = {
+        r.vmid
+        for r in rollback
+        if r.estado in (EstadoRollback.ELIMINADA, EstadoRollback.YA_NO_EXISTIA)
+    }
+    return tuple(r for r in reservas if r.vmid in creadas and r.vmid not in deshechas)
 
 
 def informe_desde_entradas(
@@ -237,6 +256,7 @@ def informe_desde_entradas(
     ahora: float,
     ocultar: Sequence[str] = (),
     transferencias: Sequence[RegistroTransferencia] = (),
+    reservas: Sequence[ReservaVM] = (),
 ) -> InformeLote:
     """Informe a partir de una instantánea (también para el cierre de la aplicación o un fallo
     del motor), con el mismo saneado que ``construir_informe``."""
@@ -267,6 +287,7 @@ def informe_desde_entradas(
         permisos_verificados=plan.permisos_verificados,
         por_filas=plan.definicion.es_por_filas,
         transferencias=tuple(_transferencia_saneada(t, ocultar) for t in transferencias),
+        reservas=_reservas_vigentes(reservas, entradas, rollback),
     )
 
 

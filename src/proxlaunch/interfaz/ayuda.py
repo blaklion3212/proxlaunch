@@ -10,6 +10,7 @@ from collections.abc import Callable, Sequence
 
 from PySide6.QtCore import QCoreApplication
 
+from proxlaunch.interfaz.textos_t import texto_ayuda_almacenamiento
 from proxlaunch.nucleo.capacidades import Capacidades
 from proxlaunch.nucleo.lote.constantes import MAX_LOTE
 from proxlaunch.nucleo.origen.permisos import (
@@ -87,11 +88,15 @@ _TEXTOS: dict[str, Callable[[], str]] = {
         "Cómo se guarda el disco. Raw ocupa todo el espacio y es el más rápido; qcow2 crece "
         "según se usa y permite instantáneas. Algunos almacenamientos solo admiten raw.",
     ),
-    "almacenamiento": lambda: QCoreApplication.translate(
-        "Ayuda",
-        "Es el lugar del servidor donde se guardará el disco. Se muestra el espacio libre de "
-        "cada uno; ProxLaunch propone el que más tiene.",
-    ),
+    "almacenamiento": lambda: (
+        QCoreApplication.translate(
+            "Ayuda",
+            "Es el lugar del servidor donde se guardará el disco. Se muestra el espacio libre de "
+            "cada uno; ProxLaunch propone el que más tiene.",
+        )
+        + " "
+        + texto_ayuda_almacenamiento()
+    ),  # remite a la guía: «Discos thin y gruesos» (0.9.1)
     "tamano": lambda: QCoreApplication.translate(
         "Ayuda",
         "Tamaño del disco en GiB, siempre un número entero de 1 en adelante. El disco se crea "

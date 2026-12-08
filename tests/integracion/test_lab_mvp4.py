@@ -640,6 +640,8 @@ def test_lab_m4_02_campos_de_storage_del_nodo_y_globales(api14, con_import):
         ("images", {LOCAL, STORAGE}),
     ):
         filtrado = set(_storages_nodo(api14, content=contenido))
+        # El laboratorio de la 0.9.1 añade los ZFS lab-zfs y lab-zfs-sparse (también «images»).
+        filtrado -= {"lab-zfs", "lab-zfs-sparse"}
         evidencia("M4-02-filtro-content", content=contenido, storages=sorted(filtrado))
         assert filtrado == esperado, (contenido, filtrado)
 

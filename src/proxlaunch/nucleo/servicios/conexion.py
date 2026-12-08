@@ -88,6 +88,7 @@ class CodigoAviso(StrEnum):
     TOPOLOGIA_DEGRADADA = "topologia_degradada"  # A-6
     PERMISOS_INCOMPLETOS = "permisos_incompletos"  # RF-12
     VERSION_NO_PROBADA = "version_no_probada"  # CA-09.3
+    VMID_RANGO_AGOTADO = "vmid_rango_agotado"  # 9.3: params{"lower","upper"}; no rompe la conexión
     RAMA_8_SIN_SOPORTE = "rama_8_sin_soporte"  # V-D02: params{"version"}; solo la detectada
 
 

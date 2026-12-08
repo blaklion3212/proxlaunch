@@ -6,7 +6,15 @@ from collections.abc import Sequence
 from html import escape
 
 from PySide6.QtCore import QCoreApplication, Qt, Signal
-from PySide6.QtWidgets import QGroupBox, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QGroupBox,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from proxlaunch.interfaz.textos import (
     lineas_opciones_fase_a,
@@ -24,6 +32,19 @@ from proxlaunch.interfaz.textos import (
 )
 from proxlaunch.interfaz.textos_c import lineas_opciones_fase_c
 from proxlaunch.interfaz.textos_d import lineas_opciones_fase_d, texto_nodo_arm
+from proxlaunch.interfaz.textos_t import (
+    CODIGOS_SPARSE,
+    ClaveSparse,
+    clave_sparse,
+    ids_sparse,
+    lineas_ocupacion,
+    ordenes_de_avisos_sparse,
+    texto_boton_copiar_orden_sparse,
+    texto_casilla_sparse,
+    texto_casilla_sparse_accesible,
+    texto_motivo_casilla_sparse,
+    titulo_ocupacion_discos,
+)
 from proxlaunch.interfaz.vistas.campos import mensaje, poner_mensaje
 from proxlaunch.interfaz.vistas.formulario_vm import mib_a_texto_gib
 from proxlaunch.nucleo.arquitectura.modelos import Arquitectura
@@ -41,6 +62,7 @@ from proxlaunch.nucleo.modelos.vm import (
     ModeloRed,
     OrigenSO,
 )
+from proxlaunch.nucleo.ocupacion.modelos import DiscoOcupacion
 from proxlaunch.nucleo.origen.asistente import CambioAsistente
 from proxlaunch.nucleo.origen.constantes import ORDEN_ARRANQUE
 from proxlaunch.nucleo.origen.permisos import estado_privilegio
@@ -146,6 +168,19 @@ class ResumenVM(QGroupBox):
         self._motivo = QLabel()
         self._motivo.setWordWrap(True)
         self._motivo.setProperty("secundario", True)
+        # 0.9.1: casilla propia de V-T01/V-T02 (ZFS sin sparse); no se recuerda entre creaciones.
+        self.casilla_sparse = QCheckBox()
+        self.casilla_sparse.setAccessibleName(texto_casilla_sparse_accesible())
+        self.casilla_sparse.hide()
+        self.casilla_sparse.toggled.connect(lambda _c: self._refrescar_boton())
+        self._ordenes_sparse: list[str] = []
+        self.boton_copiar_orden = QPushButton()
+        self.boton_copiar_orden.hide()
+        self.boton_copiar_orden.clicked.connect(self._copiar_ordenes_sparse)
+        self._clave_sparse: ClaveSparse = ()
+        self._requiere_sparse = False
+        self._puede_base = False
+        self._motivo_base = ""
         self.boton_crear = QPushButton(QCoreApplication.translate("ResumenVM", "Crear máquina"))
         self.boton_crear.setProperty("primario", True)
         self.boton_crear.setEnabled(False)
@@ -156,6 +191,8 @@ class ResumenVM(QGroupBox):
         capa.addWidget(self._texto)
         capa.addWidget(self._pendientes)
         capa.addWidget(self._avisos)
+        capa.addWidget(self.casilla_sparse)
+        capa.addWidget(self.boton_copiar_orden, 0, Qt.AlignmentFlag.AlignLeft)
         capa.addWidget(self._motivo)
         capa.addWidget(self.boton_crear)
 
@@ -179,6 +216,7 @@ class ResumenVM(QGroupBox):
     def liberar(self) -> None:
         """Permite un nuevo envío (al terminar la tarea)."""
         self._enviado = False
+        self.casilla_sparse.setChecked(False)  # la confirmación no se recuerda
 
     @property
     def texto_html(self) -> str:
@@ -203,8 +241,12 @@ class ResumenVM(QGroupBox):
         permisos: PermisosEfectivos | None = None,
         arquitectura: Arquitectura | None = None,
         cambios_arquitectura: Sequence[CambioArquitectura] = (),
+        ocupacion: Sequence[DiscoOcupacion] = (),
     ) -> None:
         """Redibuja el resumen y decide si se puede crear.
+
+        ``ocupacion`` son los discos que crea la aplicación con su etiqueta (0.9.1): una línea por
+        disco. Los V-T01/V-T02 (ZFS sin sparse) exigen su propia casilla antes de crear.
 
         ``arquitectura`` es la del nodo efectivo (fase D): con ARM64 el nodo y una línea del resumen
         llevan la marca «experimental» (RF-D2.12) y ``cambios_arquitectura`` lista los valores x86
@@ -262,6 +304,11 @@ class ResumenVM(QGroupBox):
             lineas.append(f"<b>{e(et_discos)}:</b><br>" + "<br>".join(partes))
         else:
             lineas.append(f"<b>{e(et_discos)}:</b> {e(sin_disco)}")
+        if ocupacion:
+            lineas.append(
+                f"<b>{e(titulo_ocupacion_discos())}:</b><br>"
+                + "<br>".join("• " + e(x) for x in lineas_ocupacion(ocupacion))
+            )
         if clon:
             pass
         elif cfg.redes:
@@ -306,6 +353,15 @@ class ResumenVM(QGroupBox):
 
         errores = [p for p in problemas if p.severidad == Severidad.ERROR]
         avisos = [p for p in problemas if p.severidad == Severidad.AVISO]
+        # V-T01/V-T02: aviso confirmable; con varias máquinas los resume el resumen del lote.
+        sparse = [
+            p
+            for p in problemas
+            if p.severidad == Severidad.AVISO_CONFIRMABLE
+            and p.codigo in CODIGOS_SPARSE
+            and not self._modo_lote
+        ]
+        avisos.extend(sparse)
         if errores:
             cabecera = QCoreApplication.translate(
                 "ResumenVM", "Para crear la máquina hay que corregir:"
@@ -334,8 +390,48 @@ class ResumenVM(QGroupBox):
             motivo = ""
         self._motivo.setText(motivo)
         self._motivo.setVisible(bool(motivo))
-        puede = not errores and not bloqueo and not ocupado and not self._enviado
-        self.boton_crear.setEnabled(puede)
+        self._puede_base = not errores and not bloqueo and not ocupado and not self._enviado
+        self._motivo_base = motivo
+        self._actualizar_casilla_sparse(sparse)
+        self._refrescar_boton()
+
+    def _actualizar_casilla_sparse(self, sparse: Sequence[Problema]) -> None:
+        """Muestra la casilla de V-T01/V-T02; si cambian los storages afectados, se desmarca."""
+        seguros, dudosos = ids_sparse((p.codigo, p.params) for p in sparse)
+        # La clave incluye storage, nº de discos y GiB: si crece lo que reserva, la casilla que
+        # el usuario marcó para otra cosa ya no vale.
+        clave = clave_sparse(sparse)
+        if clave != self._clave_sparse:
+            self.casilla_sparse.blockSignals(True)
+            self.casilla_sparse.setChecked(False)
+            self.casilla_sparse.blockSignals(False)
+            self._clave_sparse = clave
+        self._requiere_sparse = bool(clave)
+        if clave:
+            self.casilla_sparse.setText(texto_casilla_sparse(seguros, dudosos))
+        self.casilla_sparse.setVisible(self._requiere_sparse)
+        self._ordenes_sparse = ordenes_de_avisos_sparse((p.codigo, p.params) for p in sparse)
+        self.boton_copiar_orden.setText(texto_boton_copiar_orden_sparse(len(self._ordenes_sparse)))
+        self.boton_copiar_orden.setVisible(bool(self._ordenes_sparse))
+
+    @property
+    def clave_sparse(self) -> ClaveSparse:
+        """Lo que confirma la casilla ahora: ``()`` si no hay nada que confirmar."""
+        return self._clave_sparse
+
+    def _copiar_ordenes_sparse(self) -> None:
+        """Copia al portapapeles, en texto plano, la orden para activar sparse."""
+        QApplication.clipboard().setText("\n".join(self._ordenes_sparse))
+
+    def _refrescar_boton(self) -> None:
+        """«Crear» según lo calculado en ``actualizar`` y la casilla de V-T01/V-T02."""
+        pendiente = self._requiere_sparse and not self.casilla_sparse.isChecked()
+        motivo = self._motivo_base
+        if not motivo and pendiente:
+            motivo = texto_motivo_casilla_sparse()
+        self._motivo.setText(motivo)
+        self._motivo.setVisible(bool(motivo))
+        self.boton_crear.setEnabled(self._puede_base and not pendiente)
         self.boton_crear.setToolTip(motivo)
 
     @staticmethod

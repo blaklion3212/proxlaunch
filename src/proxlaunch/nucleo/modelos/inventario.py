@@ -8,8 +8,24 @@ from proxlaunch.nucleo.errores import ErrorProxLaunch
 from proxlaunch.nucleo.modelos.catalogo import CatalogoServidor
 
 _GIB = 1024**3
-# Backends donde el espacio se puede sobreasignar (CT-5, P-01).
-TIPOS_STORAGE_THIN = frozenset({"lvmthin", "zfspool", "rbd"})
+# Backends que siempre se pueden sobreasignar (CT-5, P-01). ZFS depende de ``sparse`` (0.9.1):
+# ningún código decide la sobreasignación solo con el tipo (RF-T2.3).
+TIPOS_SIEMPRE_THIN = frozenset({"lvmthin", "rbd"})
+TIPOS_ZFS = frozenset({"zfspool", "zfs"})
+
+
+@dataclass(frozen=True)
+class ConfigStorage:
+    """Opciones de un storage según ``GET /storage`` (configuración del clúster, 0.9.1).
+
+    ``None`` = no se pudo leer (o el valor era de un tipo inesperado); nunca se interpreta como
+    «desactivado». Texto no confiable: ``pool`` y ``preallocation`` ya vienen validados.
+    """
+
+    sparse: bool | None = None
+    pool: str | None = None
+    preallocation: str | None = None
+    portal: str | None = None
 
 
 @dataclass(frozen=True)
@@ -44,11 +60,22 @@ class Storage:
     total_bytes: int
     libre_bytes: int
     formatos: frozenset[str] | None = None  # de ?format=1 si se pidió (CA-O04.6)
+    # 0.9.1: de ``GET /storage`` (config del clúster); ``None`` = no leído (no es «desactivado»)
+    sparse: bool | None = None
+    pool: str | None = None
+    preallocation: str | None = None
+    portal: str | None = None  # solo ZFS sobre iSCSI: servidor donde viven los zvols (RF-T4.6)
 
     @property
     def es_thin(self) -> bool:
-        """Indica si el backend admite sobreasignación (lvmthin, zfspool, rbd)."""
-        return self.tipo in TIPOS_STORAGE_THIN
+        """Indica si el espacio se puede sobreasignar: lvmthin, rbd o ZFS con ``sparse`` activo.
+
+        ZFS con ``sparse`` falso o ilegible NO es sobreasignable (los zvols reservan todo su
+        tamaño con ``refreservation``).
+        """
+        if self.tipo in TIPOS_SIEMPRE_THIN:
+            return True
+        return self.tipo in TIPOS_ZFS and self.sparse is True
 
     @property
     def libre_gib(self) -> float:
@@ -117,7 +144,7 @@ class Inventario:
 
     version: Version
     topologia: Topologia
-    proximo_vmid: int
+    proximo_vmid: int | None  # ``None``: el rango de ``next-id`` está agotado (9.3)
     storages: dict[str, tuple[Storage, ...]]  # por nodo
     bridges: dict[str, tuple[Bridge, ...]]  # por nodo
     errores_por_nodo: dict[str, ErrorProxLaunch]
@@ -132,3 +159,13 @@ class Inventario:
     # ``/cluster/resources`` de la conexión ({nodo: host-arch | None}); ``None`` si no se leyó.
     # Sirve para volver a detectar un nodo con el mismo criterio que el descubrimiento.
     recursos_arquitectura: dict[str, str | None] | None = None
+    # 0.9.1: error de la lectura de ``GET /storage`` (``sparse``/``pool``); no rompe nada (RF-T1.3)
+    error_config_storages: ErrorProxLaunch | None = None
+    # 0.9.1: lo leído de ``GET /storage`` (por id); se aplica a los nodos que se relean o se
+    # recuperan después (un ZFS de un nodo recuperado conserva ``sparse``). ``None`` = sin lectura.
+    config_storages: dict[str, ConfigStorage] | None = None
+
+    @property
+    def vmid_sugerido(self) -> int:
+        """VMID por el que empezar a buscar: el próximo libre o, sin él, el mínimo de Proxmox."""
+        return self.proximo_vmid if self.proximo_vmid is not None else 100

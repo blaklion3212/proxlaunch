@@ -495,7 +495,9 @@ def detalle_entrada(entrada: EntradaLibro) -> str:
     avisos_extra = " ".join(t for t in (texto_aviso_entrada(a) for a in entrada.avisos) if t)
     if error is not None:
         if error.codigo == CodigoError.VMID_OCUPADO:
-            return texto_vmid_ocupado_en_lote(error.params.get("vmid", "?"))
+            return texto_vmid_ocupado_en_lote(
+                error.params.get("vmid", "?"), error.params.get("motivo", "")
+            )
         base = texto_error(error)
         return f"{base} {avisos_extra}" if avisos_extra else base
     return avisos_extra

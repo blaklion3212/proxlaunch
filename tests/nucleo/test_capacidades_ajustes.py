@@ -13,6 +13,7 @@ def test_versiones_conocidas_son_exactamente_las_especificadas():
         (9, 0),
         (9, 1),
         (9, 2),
+        (9, 3),
     )
 
 
@@ -21,7 +22,7 @@ def test_versiones_conocidas_estan_ordenadas_y_sin_repetidos():
 
 
 def test_el_ultimo_elemento_es_la_ultima_version_conocida():
-    assert VERSIONES_CONOCIDAS[-1] == ULTIMA_VERSION_CONOCIDA == (9, 2)
+    assert VERSIONES_CONOCIDAS[-1] == ULTIMA_VERSION_CONOCIDA == (9, 3)
 
 
 def test_el_primer_elemento_es_la_version_minima():

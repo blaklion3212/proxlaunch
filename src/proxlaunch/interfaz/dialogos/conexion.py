@@ -884,6 +884,8 @@ class DialogoConexion(QDialog):
             return
         if error.codigo == CodigoError.SERVIDOR_NO_RESPONDE:
             error.params.setdefault("puerto", self.puerto.text().strip())
+        if error.codigo == CodigoError.CREDENCIALES_INVALIDAS and self._es_token():
+            error.params["token"] = "1"  # el texto añade la posible caducidad del token
         self._ocupar(False)
         poner_mensaje(self._estado, texto_error(error))
         if error.codigo == CodigoError.CREDENCIALES_INVALIDAS and not self._es_token():

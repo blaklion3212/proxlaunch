@@ -40,6 +40,7 @@ from proxlaunch.interfaz.textos_d import (
     texto_v_d07,
     texto_via_d,
 )
+from proxlaunch.interfaz.textos_t import texto_problema_t
 from proxlaunch.nucleo.archivos.constantes import (
     LONG_DESCRIPCION,
     LONG_NOMBRE_PERFIL,
@@ -188,17 +189,31 @@ def texto_error(error: ErrorProxLaunch) -> str:
     p = error.params
     c = error.codigo
     if c == CodigoError.CREDENCIALES_INVALIDAS:
-        return QCoreApplication.translate(
+        base = QCoreApplication.translate(
             "Textos",
             "Las credenciales no son válidas. Revisa el usuario, el token o la contraseña.",
         )
+        if p.get("token"):
+            # Proxmox 9.3: la política de tokens del clúster puede hacer caducar un token.
+            return (
+                base
+                + " "
+                + QCoreApplication.translate(
+                    "Textos",
+                    "Si el token es correcto, puede que haya caducado: la política de tokens del "
+                    "clúster puede limitar su vida. Pide a tu administrador uno nuevo.",
+                )
+            )
+        return base
     if c == CodigoError.SESION_EXPIRADA:
         return QCoreApplication.translate("Textos", "Tu sesión expiró. Vuelve a iniciar sesión.")
     if c == CodigoError.HUELLA_CAMBIADA:
         return QCoreApplication.translate(
             "Textos",
-            "El certificado del servidor cambió. Podría ser un cambio legítimo (renovación) "
-            "o un intento de suplantación. Verifica con tu administrador.",
+            "El certificado del servidor cambió. Podría ser un cambio legítimo (renovación del "
+            "certificado, o renovación o rotación de la CA del clúster con «pvecm ca rotate») "
+            "o un intento de suplantación. Verifica con tu administrador y, antes de aceptar, "
+            "compara la huella SHA-256 con la que muestra «pvenode cert info» en el nodo.",
         )
     if c == CodigoError.HUELLA_NO_CONFIADA:
         return _fmt(
@@ -279,6 +294,20 @@ def texto_error(error: ErrorProxLaunch) -> str:
             "este permiso o usa un token con permisos suficientes.",
         )
     if c == CodigoError.VMID_OCUPADO:
+        if p.get("motivo") == "usado_antes":
+            # Proxmox 9.3 (next-id con «unique»): el número se usó antes, aunque hoy no exista.
+            texto = _fmt(
+                QCoreApplication.translate(
+                    "Textos",
+                    "El número {vmid} ya se usó antes en el clúster y Proxmox no deja repetirlo.",
+                ),
+                p,
+            )
+            if p.get("siguiente"):
+                texto += " " + _fmt(
+                    QCoreApplication.translate("Textos", "Prueba con {siguiente}"), p
+                )
+            return texto
         if p.get("siguiente"):
             return _fmt(
                 QCoreApplication.translate(
@@ -288,6 +317,52 @@ def texto_error(error: ErrorProxLaunch) -> str:
             )
         return _fmt(
             QCoreApplication.translate("Textos", "El número {vmid} ya lo usa otra máquina."), p
+        )
+    if c == CodigoError.VMID_FUERA_DE_POLITICA:
+        if p.get("limite") == "inferior":
+            return _fmt(
+                QCoreApplication.translate(
+                    "Textos",
+                    "El número {vmid} es menor que el mínimo que permite el clúster ({lower}). "
+                    "Elige uno mayor o igual.",
+                ),
+                p,
+            )
+        return _fmt(
+            QCoreApplication.translate(
+                "Textos",
+                "El número {vmid} no es menor que el máximo que fija el clúster ({upper}). "
+                "Elige uno más bajo.",
+            ),
+            p,
+        )
+    if c == CodigoError.VMID_RANGO_AGOTADO:
+        return _fmt(
+            QCoreApplication.translate(
+                "Textos",
+                "No quedan números de máquina libres en el rango del clúster ({lower} a "
+                "{upper}). Pide a tu administrador que lo amplíe.",
+            ),
+            p,
+        )
+    if c == CodigoError.VMID_NO_REGISTRADO:
+        return _fmt(
+            QCoreApplication.translate(
+                "Textos",
+                "Proxmox no pudo anotar el número {vmid} como usado en el clúster y no creó la "
+                "máquina. Vuelve a intentarlo; si se repite, avisa a tu administrador.",
+            ),
+            p,
+        )
+    if c == CodigoError.NODO_DESTINO_DESACTUALIZADO:
+        return _fmt(
+            QCoreApplication.translate(
+                "Textos",
+                "El servidor «{nodo}» tiene Proxmox {version} y para conservar la identidad de "
+                "la máquina necesita {requerida} o posterior. Actualiza ese servidor primero "
+                "o elige otro.",
+            ),
+            p,
         )
     if c == CodigoError.SIN_ESPACIO:
         if p.get("storage"):
@@ -484,6 +559,8 @@ def texto_problema(p: Problema) -> str:
             "Textos", "El número de máquina debe estar entre 100 y 999999999."
         )
     if cod == "V-03":
+        if prm.get("motivo") == "fuera_de_politica":
+            return texto_error(ErrorProxLaunch(CodigoError.VMID_FUERA_DE_POLITICA, dict(prm)))
         return texto_error(ErrorProxLaunch(CodigoError.VMID_OCUPADO, dict(prm)))
     if cod == "V-04":
         return QCoreApplication.translate("Textos", "El nodo no está disponible.")
@@ -601,6 +678,9 @@ def texto_problema(p: Problema) -> str:
     texto_fase_d = texto_problema_d(p)
     if texto_fase_d is not None:
         return texto_fase_d
+    texto_fase_t = texto_problema_t(p)  # 0.9.1: V-T01 y V-T02 (ZFS sin sparse)
+    if texto_fase_t is not None:
+        return texto_fase_t
     return texto_generico()
 
 
@@ -650,6 +730,8 @@ def texto_aviso(aviso: Aviso) -> str:
             ),
             p,
         )
+    if aviso.codigo == CodigoAviso.VMID_RANGO_AGOTADO:
+        return texto_error(ErrorProxLaunch(CodigoError.VMID_RANGO_AGOTADO, dict(p)))
     if aviso.codigo == CodigoAviso.PERMISOS_INCOMPLETOS:
         if privilegio_faltante_critico(aviso):
             return QCoreApplication.translate(
@@ -802,8 +884,18 @@ def _causa_legible(causa: str) -> str:
         return causa
 
 
-def texto_vmid_ocupado_en_lote(vmid: str) -> str:
-    """E-L03: en un lote el número lo tomó otra persona; esa máquina se reintenta después."""
+def texto_vmid_ocupado_en_lote(vmid: str, motivo: str = "") -> str:
+    """E-L03: en un lote el número lo tomó otra persona; esa máquina se reintenta después.
+
+    Con ``motivo="usado_antes"`` (Proxmox 9.3) el número no está ocupado: se usó antes en el
+    clúster y no se puede repetir.
+    """
+    if motivo == "usado_antes":
+        return QCoreApplication.translate(
+            "Textos",
+            "El número {vmid} ya se usó antes en el clúster y no se puede repetir. Esta máquina "
+            "no se creó.",
+        ).format(vmid=vmid)
     return QCoreApplication.translate(
         "Textos", "El número {vmid} lo usó otra persona mientras tanto. Esta máquina no se creó."
     ).format(vmid=vmid)
@@ -847,6 +939,25 @@ def _texto_error_lote(error: ErrorProxLaunch) -> str | None:
             ),
             p,
             inicio=p.get("inicio", QCoreApplication.translate("Textos", "número inicial")),
+        )
+    if c == CodigoError.LOTE_VMIDS_FUERA_DE_POLITICA:
+        if p.get("lower") and p.get("upper"):
+            rango = QCoreApplication.translate("Textos", " ({lower} a {upper})")
+        elif p.get("lower"):
+            rango = QCoreApplication.translate("Textos", " (a partir del {lower})")
+        elif p.get("upper"):
+            rango = QCoreApplication.translate("Textos", " (menores que {upper})")
+        else:
+            rango = ""
+        return _fmt(
+            QCoreApplication.translate(
+                "Textos",
+                "No hay {n} números libres dentro del rango que permite el clúster{rango}. "
+                "Elige otro número inicial, pon menos máquinas o pide a tu administrador que "
+                "amplíe el rango.",
+            ),
+            p,
+            rango=_fmt(rango, p),
         )
     if c == CodigoError.LOTE_SIN_ESPACIO:
         base = _fmt(

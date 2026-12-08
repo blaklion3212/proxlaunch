@@ -350,6 +350,7 @@ class _VistaSoloLectura:
     _LECTURAS = frozenset(
         {
             "vmid_libre",
+            "estado_vmid",
             "vms_visibles",
             "config_vm",
             "permisos",
@@ -416,6 +417,10 @@ class ClienteLoteFalso:
         if self.fallo_vmid_libre is not None:
             raise self.fallo_vmid_libre
         return vmid not in self.vmids_ocupados and not self.configs.get(vmid)
+
+    def estado_vmid(self, vmid: int) -> str:
+        """``"libre"`` u ``"ocupado"`` (el doble no simula «usado antes» de Proxmox 9.3)."""
+        return "libre" if self.vmid_libre(vmid) else "ocupado"
 
     def proximo_vmid(self, vmid: int | None = None) -> int:
         """``GET /cluster/nextid`` (con ``vmid`` valida que esté libre)."""

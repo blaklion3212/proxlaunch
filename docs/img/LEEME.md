@@ -127,6 +127,8 @@ sale del escenario ficticio de `tests/interfaz/capturas_guia/escenario.py`.
 | `91-nodo-arm64-experimental.png` | Formulario con el nodo `pve-arm` elegido a mano: etiqueta **ARM64, experimental**, selector **Arquitectura de este servidor**, UEFI y CPU `host` adaptados y aviso de valores cambiados |
 | `92-capacidades-fase-d.png` | **Qué puedo hacer en este servidor** con las filas nuevas: saber si un servidor es ARM, tarjetas PCI y USB del clúster y modelos de CPU personalizados |
 | `93-resumen-fase-d.png` | **Resumen** de una máquina importada de libvirt: hardware del clúster, tipo de máquina q35, MAC conservada y discos importados |
+| `94-resumen-zfs-sin-sparse.png` | **Resumen** de una máquina con UEFI en el almacenamiento `zfs-datos` (ZFS sin `sparse`): sección **Ocupación de los discos**, aviso con la orden `pvesm set zfs-datos --sparse 1`, la casilla de confirmación y **Crear máquina** desactivado |
+| `95-informe-reservas-zfs.png` | Bloque **Discos que reservan todo su tamaño** del informe: dos máquinas con sus órdenes `zfs set refreservation=none tanque/vmdata/…` y botón **Copiar** cada una, la orden `pvesm set` y **Copiar todas** |
 
 ## Detalles de contenido
 
@@ -158,5 +160,7 @@ sale del escenario ficticio de `tests/interfaz/capturas_guia/escenario.py`.
 - `87` es el asistente con el XML ya leído y el panel desplegado (1090 px de alto para ver el detalle entero).
 - `89` a `92` usan el clúster ficticio `demo` con `pve1`, `pve2` y `pve-arm` (arm64), los mapeos `gpu-ejemplo` y
   `llave-ejemplo` y las CPU `custom-ejemplo` y `custom-laboratorio` (`inventario_guia_fase_d` e `info_hardware_guia`).
+- `94` y `95` no usan el clúster `demo`: son el panel **Resumen** y el bloque del informe solos, con datos inventados
+  (almacenamiento `zfs-datos`, pool `tanque/vmdata`, máquinas `srv-web-01` y `srv-web-02` con VMID 120 y 121).
 - `90` compone la ventana con el desplegable abierto (el desplegable es una ventana propia); `91` es la ventana
   completa (2550 px de alto) con el nodo elegido a mano.
