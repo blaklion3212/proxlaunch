@@ -9,12 +9,14 @@ Solutions GmbH. La aplicación solo se presenta como «Compatible con Proxmox VE
 
 ## Estado del proyecto
 
-**Versión `0.9.1`.** Hay instaladores para Ubuntu (`.deb`) y Windows
+**Versión `0.9.2`.** Hay instaladores para Ubuntu (`.deb`) y Windows
 (`-setup.exe`), además de poder ejecutarse desde el código fuente. Se apoya en el MVP 5 (instaladores), el MVP 4 (origen del
 sistema operativo), el MVP 3 (perfiles de máquina, lotes guardados e importación CSV), el MVP 2
 (creación por lotes) y el MVP 1. Las secciones «Qué hace/añade» de más abajo describen cada
 etapa; la del MVP 4 está en la [guía de usuario](docs/guia-usuario.md#elegir-el-origen-del-sistema-operativo).
 Las novedades de cada versión están en las [releases](https://github.com/blaklion3212/proxlaunch/releases).
+
+La 0.9.2 es una versión de mantenimiento: código interno más limpio, sin cambios en lo que hace la aplicación.
 
 Novedades de la versión 0.9.1 (**discos thin y gruesos, y Proxmox VE 9.3**):
 

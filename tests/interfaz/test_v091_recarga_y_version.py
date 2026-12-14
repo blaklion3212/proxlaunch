@@ -142,7 +142,7 @@ def test_ca_t6_3_1_ningun_modulo_de_la_app_invoca_pvesm_ni_zfs_como_proceso():
 
 
 def test_ca_t7_1_2_la_version_de_la_aplicacion_es_0_9_1():
-    assert proxlaunch.__version__ == "0.9.1"
+    assert proxlaunch.__version__ == "0.9.2"
 
 
 def test_ca_t7_1_1_los_formatos_de_archivo_y_el_csv_no_cambian_con_0_9_1():
