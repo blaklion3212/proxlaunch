@@ -26,7 +26,6 @@ from proxlaunch.nucleo.arquitectura.modelos import ArquitecturaNodo
 from proxlaunch.nucleo.capacidades import Capacidades
 from proxlaunch.nucleo.cloudinit.modelos import ModoTarjeta
 from proxlaunch.nucleo.constructor_peticion import construir_parametros
-from proxlaunch.nucleo.csv_importacion.plantilla import escribir_plantilla
 from proxlaunch.nucleo.errores import CodigoError, ErrorProxLaunch
 from proxlaunch.nucleo.firewall import lectura as lectura_firewall
 from proxlaunch.nucleo.firewall.modelos import LecturaGrupos, ReglaFirewall
@@ -82,12 +81,6 @@ from proxlaunch.nucleo.ocupacion.ordenes import ReservaVM
 from proxlaunch.nucleo.opciones.modelos import ContextoNotas
 from proxlaunch.nucleo.origen.resolucion import NecesidadesCatalogo
 from proxlaunch.nucleo.origen.storages import con_recordado
-from proxlaunch.nucleo.perfiles_maquina.formato import (
-    ArchivoPerfiles,
-    exportar_perfiles,
-    leer_archivo_perfiles,
-)
-from proxlaunch.nucleo.perfiles_maquina.modelos import PerfilMaquina
 from proxlaunch.nucleo.persistencia.perfiles import RepositorioPerfiles
 from proxlaunch.nucleo.red.redes_nodo import RedesNodo
 from proxlaunch.nucleo.registro import enmascarar
@@ -1270,25 +1263,6 @@ def leer_lote_guardado(ruta: Path) -> ArchivoLote:
 def guardar_lote_guardado(ruta: Path, lote: LoteGuardado, app_version: str) -> Path:
     """Escribe un lote guardado (lista blanca, atómico, 0600). Devuelve la ruta escrita."""
     guardar_lote(ruta, lote, app_version=app_version)
-    return ruta
-
-
-def leer_perfiles_de_archivo(ruta: Path) -> ArchivoPerfiles:
-    """Lee un archivo de perfiles de máquina de un tercero (≤ 256 KiB, RF-P09)."""
-    return leer_archivo_perfiles(ruta)
-
-
-def exportar_perfiles_a_archivo(
-    ruta: Path, perfiles: Sequence[PerfilMaquina], con_pistas: bool, app_version: str
-) -> Path:
-    """Exporta perfiles de máquina a un archivo (RF-P08). Devuelve la ruta escrita."""
-    exportar_perfiles(ruta, perfiles, con_pistas=con_pistas, app_version=app_version)
-    return ruta
-
-
-def escribir_plantilla_csv(ruta: Path, separador: str) -> Path:
-    """Escribe la plantilla CSV descargable (RF-C10). Devuelve la ruta escrita."""
-    escribir_plantilla(ruta, separador=separador)
     return ruta
 
 

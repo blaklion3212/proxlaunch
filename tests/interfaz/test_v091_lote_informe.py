@@ -246,13 +246,6 @@ def test_ca_t4_2_3_config_ilegible_texto_de_ayuda_sin_nombres_inventados():
     assert "vm-104-disk" not in t
 
 
-def test_ca_t4_4_clon_enlazado_lleva_la_nota_de_comprobar_y_no_orden():
-    r = reserva(105, ordenes=(), enlazados=("vm-105-disk-0",))
-    t = il.texto_informe(informe_con_reservas(r))
-    assert "vm-105-disk-0" in t and "zfs list" in t
-    assert "refreservation=none rpool" not in t
-
-
 def test_ca_t4_6_zfs_sobre_iscsi_indica_que_se_ejecuta_en_el_servidor_de_almacenamiento():
     r = reserva(106, storage="san", remoto="10.9.9.9")
     t = il.texto_informe(informe_con_reservas(r))

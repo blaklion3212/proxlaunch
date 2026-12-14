@@ -163,7 +163,6 @@ class ProgresoLote(QWidget):
     reintentar_solicitado = Signal()
     reintentar_ajustes_solicitado = Signal()  # MVP 4: ajustes pendientes tras un clon
     informe_solicitado = Signal()
-    copiar_informe_solicitado = Signal()
     decidir_pausa_solicitado = Signal()
     volver_solicitado = Signal()
     dejar_de_esperar_ip_solicitado = Signal()  # B3: «Dejar de esperar la IP»

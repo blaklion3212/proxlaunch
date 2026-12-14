@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import threading
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -235,9 +234,6 @@ def rutas_inventario(t: TransporteFalso, ver: str = "9.2", nodos: str = "nodes.j
     for n in ("pve1", "pve2", "pve3"):
         t.en("GET", f"/nodes/{n}/storage", dato(ver, "storage.json"))
         t.en("GET", f"/nodes/{n}/network", dato(ver, "network.json"))
-
-
-RutaFn = Callable[[Llamada], Any]
 
 
 # --- Escenarios de creación -------------------------------------------------------------

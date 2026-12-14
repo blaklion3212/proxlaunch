@@ -9,7 +9,6 @@ servidor; todo lo demás es código real del núcleo.
 from __future__ import annotations
 
 import contextlib
-import dataclasses
 import re
 import threading
 from typing import Any
@@ -346,10 +345,6 @@ class ClusterM4(Cluster):
         if que == "log":
             return [{"n": 1, "t": f"TASK log {vmid}"}]
         return {"status": "stopped", "exitstatus": self.exitstatus.get(vmid, "OK")}
-
-
-def copia_con(cfg: ConfiguracionVM, **cambios: Any) -> ConfiguracionVM:
-    return dataclasses.replace(cfg, **cambios)
 
 
 # --- Transporte con subida (servidor de archivos simulado) ----------------------------------------

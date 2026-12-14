@@ -10,7 +10,6 @@ red, el reloj y el servidor; todo lo demás es código real.
 from __future__ import annotations
 
 import dataclasses
-import threading
 from typing import Any
 
 from proxlaunch.nucleo.errores import CodigoError, ErrorProxLaunch
@@ -232,7 +231,3 @@ class MundoC(MundoB):
 def cfg_con_red(mundo: MundoB, red: RedClon | None, **kw: Any):
     """Configuración de clon de la plantilla ``base`` con la red del clon dada."""
     return dataclasses.replace(mundo.cfg(**kw), red_clon=red)
-
-
-def esta_en_hilo_principal() -> bool:  # pragma: no cover - ayuda de depuración
-    return threading.current_thread() is threading.main_thread()

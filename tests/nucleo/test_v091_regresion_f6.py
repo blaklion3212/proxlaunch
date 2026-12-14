@@ -100,7 +100,6 @@ def test_reg_t_2_un_clon_enlazado_con_un_disco_propio_solo_ordena_el_propio():
     }
     (r,) = reservas_de_vm(103, "m", "pve1", conf, inv_zfs())
     assert r.ordenes == ("zfs set refreservation=none rpool/data/vm-103-disk-1",)
-    assert r.enlazados == ()
 
 
 @pytest.mark.parametrize("volumen", ["vm-1-disk-", "vm-1-disk", "vm-1-state-", "vm-1-cloudinit-x"])

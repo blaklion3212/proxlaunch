@@ -203,11 +203,6 @@ def test_existe_vm_nunca_envia_post(hacer_cfg, reloj):
 # --- inv= con OVMF -------------------------------------------------------------------------
 
 
-def _cfg_ovmf(hacer_cfg):
-    # Sin storage_efi explícito: el efidisk va al del primer disco (CA-14.2).
-    return hacer_cfg(discos=[Disco("zfs1", 32)], firmware=Firmware.OVMF, storage_efi=None)
-
-
 def test_seguir_con_inv_y_ovmf_incluye_el_storage_efi_efectivo(inv, hacer_cfg, reloj):
     t = rutas_creacion(TransporteFalso(), estado=ESTADO_SIN_ESPACIO)
     cfg = hacer_cfg(discos=[Disco("nfs1", 32)], firmware=Firmware.OVMF, storage_efi="zfs1")

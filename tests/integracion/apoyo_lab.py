@@ -22,7 +22,6 @@ from pathlib import Path
 from typing import Any
 
 from proxlaunch.nucleo.api.transporte import crear_transporte_http
-from proxlaunch.nucleo.errores import ErrorProxLaunch
 from proxlaunch.nucleo.modelos.conexion import MetodoAuth, PerfilConexion
 from proxlaunch.nucleo.persistencia.huellas import RepositorioHuellas
 from proxlaunch.nucleo.persistencia.secretos import AlmacenSecretos
@@ -107,10 +106,6 @@ def crear_rol(privilegios: tuple[str, ...] = PRIVILEGIOS_ROL, nombre: str = ROL)
     ssh(f"sudo pveum role add {nombre} --privs '{','.join(privilegios)}'")
 
 
-def modificar_rol(privilegios: tuple[str, ...], nombre: str = ROL) -> None:
-    ssh(f"sudo pveum role modify {nombre} --privs '{','.join(privilegios)}'")
-
-
 def borrar_rol(nombre: str = ROL) -> None:
     ssh(f"sudo pveum role delete {nombre}", comprobar=False)
 
@@ -131,10 +126,6 @@ def crear_token(userid: str, nombre: str, privsep: int = 0) -> str:
     )
     datos = json.loads(salida)
     return f"{datos['full-tokenid']}={datos['value']}"
-
-
-def borrar_token(userid: str, nombre: str) -> None:
-    ssh(f"sudo pveum user token remove {userid} {nombre}", comprobar=False)
 
 
 def nuevo_secreto() -> str:
@@ -194,17 +185,6 @@ def configurar_recuperacion(userid: str) -> list[str]:
     salida = ssh(f"sudo pvesh create /access/tfa/{userid} --type recovery --output-format json")
     datos = json.loads(salida)
     return list(datos.get("recovery", []))
-
-
-def borrar_tfa(userid: str) -> None:
-    """Elimina todas las entradas TFA del usuario."""
-    salida = ssh(f"sudo pvesh get /access/tfa/{userid} --output-format json", comprobar=False)
-    try:
-        entradas = json.loads(salida) if salida.strip() else []
-    except ValueError:
-        entradas = []
-    for e in entradas:
-        ssh(f"sudo pvesh delete /access/tfa/{userid}/{e['id']}", comprobar=False)
 
 
 # --- Núcleo de ProxLaunch con persistencia aislada -----------------------------------
@@ -273,7 +253,3 @@ def confiar_en_laboratorio(entorno: Entorno, p: PerfilConexion) -> str:
     assert info.huella_observada is not None
     entorno.servicio.confiar_huella(p, info.host, info.huella_observada)
     return info.huella_observada
-
-
-def codigo_de(exc: ErrorProxLaunch) -> str:
-    return str(exc.codigo)

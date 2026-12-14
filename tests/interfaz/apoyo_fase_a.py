@@ -21,8 +21,6 @@ from proxlaunch.nucleo.origen.permisos import ROL_PROXLAUNCH
 
 from .apoyo import ClienteLoteFalso
 
-OPCIONALES = ("VM.PowerMgmt",)
-
 
 def permisos_fase_a(
     *, quitar: Iterable[str] = (), anadir: Iterable[str] = ("VM.PowerMgmt",)

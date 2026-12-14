@@ -780,7 +780,7 @@ def test_c10_ventana_principal_sin_inyeccion_cabe_en_la_pantalla(qtbot, deps):
 def fuente_ancha(qtbot, request):
     """Fija una fuente de aplicación ancha (JetBrains Mono incluida en el repo) y la restaura."""
     original = QFont(QApplication.font())
-    familia_interfaz, familia_mono = cargar_fuentes()
+    _, familia_mono = cargar_fuentes()
     fuente = QFont(QApplication.font())
     fuente.setFamily(familia_mono)
     fuente.setPointSizeF(request.param)

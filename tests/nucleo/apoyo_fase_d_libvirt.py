@@ -27,8 +27,6 @@ from .apoyo_mvp4 import inv_origen
 
 DATOS = Path(__file__).resolve().parent.parent / "datos" / "fase_d" / "libvirt"
 
-CABECERA_XML = "<?xml version='1.0'?>\n"
-
 
 def ruta_xml(nombre: str) -> Path:
     return DATOS / nombre

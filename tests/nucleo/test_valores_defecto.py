@@ -22,7 +22,6 @@ def test_constantes_de_la_seccion_5():
     assert vd.TIPO_CPU == "x86-64-v2-AES"
     assert vd.MEMORIA_MIB == 2048
     assert vd.TAMANO_DISCO_GIB == 32
-    assert vd.TIMEOUT_TAREA_S == 600  # P-05: 10 minutos
 
 
 def test_ca15_1_y_16_1_configuracion_inicial():

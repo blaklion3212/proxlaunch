@@ -9,7 +9,7 @@ de privacidad. No contiene aserciones de las pruebas. Las pruebas se derivan de
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -285,12 +285,3 @@ def regla_de(resultado: ResultadoImportacion, fila_n: int) -> list[str]:
     """Reglas (códigos) de los problemas de una fila, por número de fila de Excel."""
     f = next(x for x in resultado.filas if x.numero == fila_n)
     return [p.regla for p in f.problemas]
-
-
-def todos_los_bytes(carpeta: Path) -> Callable[[], list[tuple[Path, bytes]]]:
-    """Función que lista (ruta, contenido) de todos los archivos bajo ``carpeta``."""
-
-    def _leer() -> list[tuple[Path, bytes]]:
-        return [(p, p.read_bytes()) for p in sorted(carpeta.rglob("*")) if p.is_file()]
-
-    return _leer

@@ -22,7 +22,6 @@ import json
 import re
 import struct
 import threading
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -607,18 +606,6 @@ def crear_mundo_b2(
 def con_cfg(sol: SolicitudPlantillaImagen, **cambios: Any) -> SolicitudPlantillaImagen:
     """Copia de la solicitud con cambios en su ``cfg``."""
     return dataclasses.replace(sol, cfg=dataclasses.replace(sol.cfg, **cambios))
-
-
-def hacer_plantilla_a_medias(
-    m: MundoB2, vmid: int = 9100, nombre: str = "plantilla-ubuntu-2404", **extra: Any
-) -> None:
-    """Una MV con ese nombre ya existente en el clúster (como la deja un paso 2 interrumpido)."""
-    m.cluster.agregar_vm(vmid, "pve1", nombre, status="stopped", extra=extra)
-
-
-def callable_en(accion: Callable[[int], Any]) -> Callable[[int], Any]:
-    """Azúcar para guiones: un elemento que ejecuta ``accion`` en cada sondeo."""
-    return accion
 
 
 # --- B3 con el motor del lote --------------------------------------------------------------------

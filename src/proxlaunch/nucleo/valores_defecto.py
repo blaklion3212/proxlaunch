@@ -23,7 +23,6 @@ TIPO_CPU = TIPO_CPU_X86_DEFECTO  # alias: el valor lo fija ``modelos.cpu`` (DT-D
 MEMORIA_MIB = 2048
 TAMANO_DISCO_GIB = 32
 BRIDGE_PREFERIDO = "vmbr0"
-TIMEOUT_TAREA_S = 600  # P-05: 10 minutos
 
 
 def disco_por_defecto(storage: str) -> Disco:

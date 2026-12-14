@@ -492,7 +492,6 @@ class VentanaPrincipal(QMainWindow):
         self._formulario_listo = False
         self._creando = False
         self._cfg_creacion: ConfiguracionVM | None = None
-        self._servicio_creacion: ServicioCreacion | None = None
         self._ultimo_resultado: ResultadoCreacion | None = None
         self._bloqueo_permiso: str | None = None
         self._dialogo_conexion: DialogoConexion | None = None
@@ -1019,7 +1018,6 @@ class VentanaPrincipal(QMainWindow):
             self._inv = None
             # Un resultado pendiente de otro servidor ya no se puede retomar.
             self._ultimo_resultado = None
-            self._servicio_creacion = None
             self._cfg_creacion = None
             self._upid_recibido = None
             self.progreso.reiniciar()
@@ -1906,7 +1904,6 @@ class VentanaPrincipal(QMainWindow):
             return
         # Siempre con la sesión actual: la de la creación pudo expirar o cambiar.
         servicio = self._nuevo_servicio_creacion(sesion)
-        self._servicio_creacion = servicio
         self._creando = True
         self._refrescar_botones_red()
         if not res.upid:

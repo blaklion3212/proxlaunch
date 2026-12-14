@@ -287,11 +287,6 @@ class SelectorPerfil(QGroupBox):
         poner_mensaje(self._compat_avisos, "\n".join(f"⚠ {t}" for t in avisos), aviso=True)
         self._compat_titulo.setVisible(bool(errores or avisos))
 
-    @property
-    def texto_compatibilidad(self) -> str:
-        partes = [w.text() for w in (self._compat_errores, self._compat_avisos) if not w.isHidden()]
-        return "\n".join(partes)
-
     # --- Señales --------------------------------------------------------------------------
 
     def _al_activar(self, indice: int) -> None:

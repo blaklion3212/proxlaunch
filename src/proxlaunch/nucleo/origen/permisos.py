@@ -1,8 +1,8 @@
 """Privilegios que exigen las vías del origen del SO (RF-O24, arquitectura §9). Puro.
 
-``PERMISOS_ORIGEN`` va aparte de ``PERMISOS_POR_RUTA`` de M1 (no lo toca): los cuatro
-privilegios nuevos se evalúan **por vía**, de modo que el rol de 10 privilegios del MVP 3 sigue
-creando MVs vacías sin avisos nuevos (CA-O24.4).
+Los cuatro privilegios nuevos del MVP 4 se evalúan **por vía** (aparte de ``PERMISOS_POR_RUTA`` de
+M1, que no se toca), de modo que el rol de 10 privilegios del MVP 3 sigue creando MVs vacías sin
+avisos nuevos (CA-O24.4).
 """
 
 from __future__ import annotations
@@ -15,16 +15,6 @@ from proxlaunch.nucleo.capacidades import Capacidades, Funcion
 from proxlaunch.nucleo.hardware_cluster.modelos import TipoMapeo
 from proxlaunch.nucleo.modelos.catalogo import PermisosEfectivos
 from proxlaunch.nucleo.modelos.cpu import PREFIJO_CPU_PERSONALIZADA
-
-# privilegio -> (plantilla de ruta, vía principal). ``VM.Config.Disk`` sirve además a la vía
-# «ampliar_disco» (resize); ``Sys.Modify`` en ``/`` solo se reconoce (administrador): nunca se pide.
-PERMISOS_ORIGEN: Mapping[str, tuple[str, str]] = {
-    "VM.Config.Disk": ("/vms/{vmid}", "orden_arranque"),
-    "VM.Clone": ("/vms/{vmid}", "clonar"),
-    "Datastore.AllocateTemplate": ("/storage/{storage}", "subir_iso"),
-    "Sys.AccessNetwork": ("/nodes/{nodo}", "descargar_url"),
-    "Sys.Modify": ("/", "descargar_url"),
-}
 
 # Rol ProxLaunchCreador ampliado: los 10 de M1 y los 4 de este MVP (RF-O24).
 ROL_PROXLAUNCH: tuple[str, ...] = (

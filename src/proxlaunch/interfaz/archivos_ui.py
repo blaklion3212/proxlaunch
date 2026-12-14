@@ -17,13 +17,11 @@ from PySide6.QtCore import QCoreApplication, Qt
 from PySide6.QtWidgets import (
     QFileDialog,
     QInputDialog,
-    QMessageBox,
     QToolButton,
     QToolTip,
     QWidget,
 )
 
-from proxlaunch.interfaz.textos import texto_fallo
 from proxlaunch.interfaz.trabajadores import Lanzador
 from proxlaunch.nucleo.archivos.texto import nombre_archivo_seguro
 from proxlaunch.nucleo.csv_importacion.plantilla import escribir_plantilla
@@ -219,10 +217,3 @@ def boton_ayuda_texto(texto: str, parent: QWidget | None = None) -> QToolButton:
         lambda: QToolTip.showText(boton.mapToGlobal(boton.rect().bottomLeft()), texto, boton)
     )
     return boton
-
-
-def avisar_error(parent: QWidget | None, titulo: str, error: ErrorProxLaunch) -> None:
-    """Muestra un error de archivo en una caja de mensaje sencilla."""
-    caja = QMessageBox(QMessageBox.Icon.Warning, titulo, texto_fallo(error), parent=parent)
-    caja.setTextFormat(Qt.TextFormat.PlainText)
-    caja.exec()

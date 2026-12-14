@@ -307,7 +307,6 @@ class DialogoPlantillaImagen(QDialog):
         self._suma: ChecksumTransferencia | None = None
         self._error_suma = ""
         self._existente: str | None = None  # volid que la comprobación halló con el mismo nombre
-        self._clave_comprobada: tuple[str, ...] | None = None
         self._volumenes_import: dict[str, tuple[Volumen, ...]] = {}
         self._volumenes_actuales: tuple[Volumen, ...] = ()
         self._disp: DisponibilidadB2 = {}
@@ -325,7 +324,7 @@ class DialogoPlantillaImagen(QDialog):
         self.setWindowTitle(titulo_asistente_b2())
         self.setModal(True)
         self.setMinimumWidth(640)
-        self._capa, self._pie, self._ajuste = hacer_desplazable(self)
+        self._capa, self._pie, _ = hacer_desplazable(self)
         # Hueco a la derecha para que los campos no queden pegados a la barra de desplazamiento.
         self._capa.setContentsMargins(0, 0, 8, 0)
         self._construir_intro()
@@ -528,7 +527,6 @@ class DialogoPlantillaImagen(QDialog):
         formulario.addRow(self.tr("Tamaño final del disco"), self.spin_tamano)
         formulario.addRow(self.tr("Firmware"), self.combo_firmware)
         formulario.addRow(self.tr("Red"), fila_red)
-        self._formulario_maquina = formulario
         self._capa.addLayout(formulario)
         self._capa.addWidget(self.etiqueta_tamano)
 
@@ -747,10 +745,6 @@ class DialogoPlantillaImagen(QDialog):
     def en_curso(self) -> bool:
         """Un paso está trabajando (para el cierre de la aplicación)."""
         return self._fase in (_Fase.EN_CURSO, _Fase.COMPROBANDO)
-
-    @property
-    def mensajes_validacion(self) -> str:
-        return self.etiqueta_validacion.text()
 
     @property
     def solicitud(self) -> SolicitudPlantillaImagen:

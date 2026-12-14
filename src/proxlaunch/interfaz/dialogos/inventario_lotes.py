@@ -240,7 +240,6 @@ class DialogoInventarioLotes(QDialog):
         self._ocupado = False  # lista, IP, exportación o inspección en curso
         self._leyendo_detalle = False
         self._deshaciendo = False
-        self._codigo_borrando: str | None = None
         self._cerrado = False
         self._forzar_cierre = False
         self._poblando = False
@@ -1113,7 +1112,6 @@ class DialogoInventarioLotes(QDialog):
             if mv.recurso.vmid in marcadas and mv.deshacible
         ]
         self._deshaciendo = True
-        self._codigo_borrando = codigo
         self._control = ControlLote()
         self._puente = PuenteRollback(self)
         self._modelo_resultado.iniciar(previstas)
@@ -1161,7 +1159,6 @@ class DialogoInventarioLotes(QDialog):
 
     def _tras_borrado(self, gen: int, codigo: str, resultados: list[ResultadoRollback]) -> None:
         self._deshaciendo = False
-        self._codigo_borrando = None
         self._control = None
         self._puente = None
         # La ventana se entera aunque el diálogo ya se cerrase (desbloquea «Lote > Deshacer»).
@@ -1181,7 +1178,6 @@ class DialogoInventarioLotes(QDialog):
 
     def _fallo_borrado(self, gen: int, codigo: str, error: ErrorProxLaunch) -> None:
         self._deshaciendo = False
-        self._codigo_borrando = None
         self._control = None
         self._puente = None
         self.deshacer_terminado.emit(codigo)

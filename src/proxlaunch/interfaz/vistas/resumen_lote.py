@@ -930,14 +930,6 @@ class ResumenLote(QWidget):
         poner_mensaje(self._errores, texto)
         self._refrescar_botones()
 
-    def mostrar_diferencia(self, texto: str) -> None:
-        """El plan cambió respecto al resumen visto: hay que confirmar otra vez (E-L11)."""
-        poner_mensaje(
-            self._avisos,
-            texto_error(ErrorProxLaunch(CodigoError.LOTE_PLAN_CAMBIO, {"diferencia": texto})),
-            aviso=True,
-        )
-
     def mostrar_plan(
         self,
         plan: Plan,

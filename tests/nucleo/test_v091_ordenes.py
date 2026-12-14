@@ -202,7 +202,7 @@ def test_ca_t4_2_1_disco_efi_y_cloudinit_dan_tres_volumenes():
         "zfs set refreservation=none rpool/data/vm-103-disk-1",
         "zfs set refreservation=none rpool/data/vm-103-cloudinit",
     )
-    assert not r.error_config and not r.volumenes_sin_pool and not r.enlazados
+    assert not r.error_config and not r.volumenes_sin_pool
 
 
 def test_ca_t4_1_1_dos_mvs_con_un_disco_y_efi_dan_cuatro_ordenes_con_la_forma_exacta():
@@ -254,7 +254,7 @@ def test_ca_t4_2_1_cada_bus_de_disco_y_tpm_se_reconocen(clave):
 def test_ca_t4_2_3_config_ilegible_error_sin_nombres_inventados():
     (r,) = reservas_de_vm(103, "m", "pve1", None, inv_zfs(), storages=["local-zfs"])
     assert r.error_config is True
-    assert not r.ordenes and not r.volumenes_sin_pool and not r.enlazados
+    assert not r.ordenes and not r.volumenes_sin_pool
     assert r.storage == "local-zfs"
 
 
@@ -327,7 +327,6 @@ def test_ca_t4_4_clon_enlazado_mezclado_con_un_disco_propio():
         "efidisk0": "local-zfs:vm-103-disk-1,size=1M",
     }
     (r,) = reservas_de_vm(103, "m", "pve1", conf, inv_zfs())
-    assert r.enlazados == ()  # el volumen enlazado no cuenta
     assert r.ordenes == ("zfs set refreservation=none rpool/data/vm-103-disk-1",)
 
 

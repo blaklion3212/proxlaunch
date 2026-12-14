@@ -86,7 +86,6 @@ OVA_LOCAL = DISCOS / "proxlaunch-lab-falso.ova"
 SHA256_ALPINE = "157d353f8e54252cad2d9812a0d56bb7fa2231fc154a110e1d180d7480ef8b4f"
 TAM_ALPINE = 70254592
 ROL14 = "ProxLaunchCreadorM4"
-USUARIO14 = "plcm4@pve"
 CONTENIDO_LOCAL_ORIGINAL = "images,iso,vztmpl,backup"  # orden de storage.cfg
 VMID_PLANTILLA = 9050
 PRIVS10 = lab.PRIVILEGIOS_ROL

@@ -94,7 +94,7 @@ from proxlaunch.nucleo.modelos.vm import ConfiguracionVM, OrigenSO
 from proxlaunch.nucleo.opciones.modelos import EstadoOpcion
 from proxlaunch.nucleo.origen.asistente import CambioAsistente, CampoAsistente
 from proxlaunch.nucleo.origen.capacidades_origen import Disponibilidad, EstadoVia, Via
-from proxlaunch.nucleo.origen.storages import DecisionStorage, TipoDecision
+from proxlaunch.nucleo.origen.storages import TipoDecision
 from proxlaunch.nucleo.perfiles_maquina.aplicar import AvisoPista, resumen_perfil
 from proxlaunch.nucleo.perfiles_maquina.modelos import ConfigPerfil
 from proxlaunch.nucleo.seleccion_nodo import MotivoNodo
@@ -2736,28 +2736,6 @@ def texto_tipo_decision(tipo: TipoDecision) -> str:
     if tipo == TipoDecision.RECORDADO_NO_DISPONIBLE:
         return QCoreApplication.translate("Textos", "El que usabas ya no está disponible")
     return QCoreApplication.translate("Textos", "Ningún almacenamiento sirve")
-
-
-def texto_decision_storage(decision: DecisionStorage, contenido: Contenido | str) -> str:
-    """Mensaje completo de la decisión del almacenamiento (E-O04 si el recordado ya no sirve)."""
-    if decision.tipo == TipoDecision.RECORDADO_NO_DISPONIBLE:
-        return texto_error(
-            ErrorProxLaunch(
-                CodigoError.STORAGE_RECORDADO_NO_DISPONIBLE,
-                {"storage": decision.recordado or "", "contenido": str(contenido)},
-            )
-        )
-    if decision.tipo == TipoDecision.SIN_CANDIDATOS:
-        return QCoreApplication.translate(
-            "Textos",
-            "Ningún almacenamiento activo de este servidor guarda {contenido}. Pide a tu "
-            "administrador que lo active en uno.",
-        ).format(contenido=texto_contenido(contenido))
-    if decision.tipo == TipoDecision.PREGUNTAR:
-        return QCoreApplication.translate(
-            "Textos", "Elige el almacenamiento donde guardar {contenido}."
-        ).format(contenido=texto_contenido(contenido))
-    return texto_tipo_decision(decision.tipo)
 
 
 # --- Transferencias -----------------------------------------------------------------------

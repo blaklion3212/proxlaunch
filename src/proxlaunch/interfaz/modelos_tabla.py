@@ -639,10 +639,6 @@ class FiltroProblemas(QSortFilterProxyModel):
         super().__init__(parent)
         self._solo_problemas = False
 
-    @property
-    def solo_problemas(self) -> bool:
-        return self._solo_problemas
-
     def establecer_solo_problemas(self, activo: bool) -> None:
         if activo != self._solo_problemas:
             self._solo_problemas = activo

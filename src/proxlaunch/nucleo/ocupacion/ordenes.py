@@ -113,8 +113,6 @@ class ReservaVM:
     - ``ordenes``: ``zfs set refreservation=none <pool>/<volumen>`` por cada zvol propio;
     - ``volumenes_sin_pool``: volúmenes cuya orden no se puede componer (falta el ``pool`` o no
       es válido): la interfaz explica cómo averiguarlo y copia la lista;
-    - ``enlazados``: sin uso desde 0.9.1: el clon enlazado en ZFS NO reserva espacio (comprobado
-      en laboratorio, REG-T-2), así que sus volúmenes no generan ni orden ni bloque;
     - ``volumenes_invalidos``: cuántos discos tienen un nombre de volumen que no pasa la lista
       blanca (o que no es de esta MV): no se compone ninguna orden ni se muestra el valor; la
       interfaz da la explicación genérica (sin orden, con ``zfs list``);
@@ -129,7 +127,6 @@ class ReservaVM:
     storage: str
     ordenes: tuple[str, ...] = ()
     volumenes_sin_pool: tuple[str, ...] = ()
-    enlazados: tuple[str, ...] = ()
     error_config: bool = False
     volumenes_invalidos: int = 0
     remoto: str | None = None

@@ -492,7 +492,7 @@ def texto_cabecera_reserva(r: ReservaVM) -> str:
 
 
 def lineas_reserva(r: ReservaVM) -> list[LineaReserva]:
-    """Contenido de una máquina: órdenes, volúmenes sin pool, enlazados, notas y errores."""
+    """Contenido de una máquina: órdenes, volúmenes sin pool, notas y errores."""
     lineas: list[LineaReserva] = []
     if r.error_config:
         lineas.append(
@@ -544,16 +544,6 @@ def lineas_reserva(r: ReservaVM) -> list[LineaReserva]:
                     "espacio, ejecuta «zfs set refreservation=none POOL/VOLUMEN» con su nombre "
                     "real.",
                 ).format(storage=r.storage, n=r.volumenes_invalidos)
-            )
-        )
-    if r.enlazados:
-        lineas.append(
-            LineaReserva(
-                QCoreApplication.translate(
-                    "TextosT",
-                    "Estos volúmenes son de una copia enlazada: comprueba con «zfs list -t "
-                    "volume -o name,volsize,refreservation» si tienen reserva: {lista}",
-                ).format(lista=", ".join(r.enlazados))
             )
         )
     return lineas

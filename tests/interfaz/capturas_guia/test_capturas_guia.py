@@ -816,14 +816,6 @@ def _elegir_perfil(v, id_perfil):
     combo.activated.emit(indice)
 
 
-def _perfil_de_usuario(v, nombre, descripcion="", **cambios):
-    """Perfil propio con el hardware del formulario (más ``cambios`` sobre su configuración)."""
-    config = config_desde_configuracion(v.formulario.configuracion(), con_pistas=True)
-    perfil = v._almacen_perfiles.crear(nombre, descripcion, replace(config, **cambios))
-    v._recargar_selector(perfil.id)
-    return perfil
-
-
 def test_39_selector_perfil(qtbot, ventana3, guardar):
     v = ventana3
     _elegir_perfil(v, "fabrica.servidor-mediano")
@@ -1478,22 +1470,6 @@ def _clonando(qtbot, entorno, alto, *, inv=None, **cfg):
     qtbot.waitUntil(lambda: v.formulario.seccion_cloudinit.isVisibleTo(v.formulario), timeout=4000)
     esperar_validacion(qtbot, v)
     return v
-
-
-def _apilar(widgets, separacion=14):
-    """Imagen con las capturas de varios cuadros una debajo de otra (fondo blanco)."""
-    imagenes = [w.grab() for w in widgets]
-    ancho = max(i.width() for i in imagenes)
-    alto = sum(i.height() for i in imagenes) + separacion * (len(imagenes) - 1)
-    lienzo = QPixmap(ancho, alto)
-    lienzo.fill(Qt.GlobalColor.white)
-    pintor = QPainter(lienzo)
-    y = 0
-    for i in imagenes:
-        pintor.drawPixmap(0, y, i)
-        y += i.height() + separacion
-    pintor.end()
-    return lienzo
 
 
 def test_68_seccion_cloudinit(qtbot, entorno, preguntas, plantillas_cloudinit, guardar):  # noqa: F811

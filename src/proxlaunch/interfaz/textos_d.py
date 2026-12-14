@@ -1081,10 +1081,6 @@ def texto_pcie_no_en_arm() -> str:
     )
 
 
-def texto_driver_keep_sin_version() -> str:
-    return QCoreApplication.translate("TextosD", "Necesita Proxmox 9.1 o posterior.")
-
-
 def texto_maximo_dispositivos(tipo: TipoMapeo, maximo: int) -> str:
     if tipo == TipoMapeo.USB:
         return QCoreApplication.translate(
@@ -1104,11 +1100,6 @@ def texto_grupo_cpu_personalizada() -> str:
     return QCoreApplication.translate("TextosD", "Personalizados del clúster")
 
 
-def texto_cpu_personalizada_item(nombre: str) -> str:
-    """El modelo en el desplegable: «custom-gamer»."""
-    return nombre
-
-
 def texto_cpus_ocultas(n: int) -> str:
     """CA-D3.6.2: modelos que no existen en todos los servidores del lote."""
     if n == 1:
@@ -1125,12 +1116,6 @@ def texto_cpus_no_leidas() -> str:
     return QCoreApplication.translate(
         "TextosD",
         "No pude leer las CPUs personalizadas del servidor; solo se ofrecen los tipos fijos.",
-    )
-
-
-def texto_cpus_sin_personalizadas() -> str:
-    return QCoreApplication.translate(
-        "TextosD", "El clúster no tiene CPUs personalizadas que puedas usar."
     )
 
 

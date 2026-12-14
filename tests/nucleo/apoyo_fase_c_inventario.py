@@ -15,7 +15,6 @@ import re
 import threading
 from typing import Any
 
-from proxlaunch.nucleo.inventario.agrupacion import agrupar_lotes
 from proxlaunch.nucleo.inventario.modelos import DetalleLote, ListaLotes, LoteServidor
 from proxlaunch.nucleo.inventario.servicio import ServicioInventario
 from proxlaunch.nucleo.lote.constantes import ETIQUETA_APP, PREFIJO_ETIQUETA_LOTE
@@ -181,10 +180,6 @@ class Mundo:
         self, codigo: str = CODIGO, permisos: PermisosEfectivos | None = None
     ) -> DetalleLote:
         return self.servicio.detallar(self.lote(codigo), threading.Event(), permisos)
-
-
-def lista_de(*recursos: Any) -> ListaLotes:
-    return agrupar_lotes(list(recursos))
 
 
 def permisos(rutas: dict[str, dict[str, int]]) -> PermisosEfectivos:

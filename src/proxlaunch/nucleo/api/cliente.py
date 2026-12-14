@@ -818,14 +818,6 @@ class ClienteProxmox:
             )
         return resultado
 
-    def comprobar_mapeo(self, tipo: TipoMapeo, id_mapeo: str, nodo: str) -> ComprobacionNodo:
-        """Errores de un mapeo en un nodo (un ``GET``); ver ``comprobar_mapeos``.
-
-        Raises:
-            ValueError: ``id_mapeo`` no cumple ``RE_ID_MAPEO`` (nunca llega a la ruta).
-        """
-        return self.comprobar_mapeos(tipo, nodo, (id_mapeo,))[id_mapeo]
-
     def comprobar_mapeos(
         self, tipo: TipoMapeo, nodo: str, ids: Sequence[str]
     ) -> dict[str, ComprobacionNodo]:

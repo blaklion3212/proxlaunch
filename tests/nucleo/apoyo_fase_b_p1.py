@@ -40,8 +40,6 @@ from .apoyo_lote import (
     ControlAutomatico,
     RelojSeguro,
     TransporteCluster,
-    inventario,
-    nodo,
     storage,
 )
 from .apoyo_mvp4 import cfg_clon, inv_origen, plantilla_pve
@@ -51,7 +49,6 @@ CENTINELA = "S3cr3t-Prueba!"
 CLAVE = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl ana@lab"
 CLAVE_2 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEzV3nwUEq5vnKsm5E8KXPuAlzpzGMh1C9tbxuIXmTQi eva@lab"
 
-V_80 = Version("8.0.4", 8, 0, 4)
 V_84 = Version("8.4.1", 8, 4, 1)
 V_90 = Version("9.0.2", 9, 0, 2)
 V_91 = Version("9.1.1", 9, 1, 1)
@@ -319,9 +316,7 @@ class MundoB:
                 continue
             if c.metodo == "GET" or f"/qemu/{vmid}/" not in c.ruta + "/":
                 continue
-            if False:
-                pass
-            elif c.metodo == "PUT" and c.ruta.endswith("/config"):
+            if c.metodo == "PUT" and c.ruta.endswith("/config"):
                 claves = set(c.datos or {})
                 if "cipassword" in claves:
                     sal.append("pw")
@@ -346,15 +341,6 @@ class MundoB:
 
     def estados(self, libro: Libro) -> dict[int, EstadoMV]:
         return {e.elemento.vmid: e.estado for e in libro.instantanea()}
-
-
-def inventario_con_nodos(*nombres: str) -> Inventario:
-    """Inventario simple de lote (storage ``datos``) con esos nodos en línea."""
-    return inventario(tuple(nodo(n) for n in nombres))
-
-
-def storage_snippets(id_: str = "snip", *, compartido: bool = False) -> Storage:
-    return storage(id_, "dir", 100, compartido=compartido, contenido="snippets")
 
 
 # --- Inyección de fallos en el ``PUT config`` ----------------------------------------------------

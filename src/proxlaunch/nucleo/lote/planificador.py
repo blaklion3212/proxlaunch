@@ -73,8 +73,6 @@ _REGLAS_D_APARTE = frozenset({"V-D05", "V-D33"})
 # Límites de Proxmox para ``cicustom`` (V-B52): 1 MiB por archivo y 3 MiB en total.
 MAX_BYTES_SNIPPET = 1024 * 1024
 MAX_BYTES_SUMA_SNIPPETS = 3 * 1024 * 1024
-# Reglas que solo bloquean la creación real; la simulación sigue disponible (CA-L09.3, CA-L11.7).
-REGLAS_SOLO_CREACION = frozenset({"V-L15", "V-L16"})
 
 
 def _es_entero(valor: object) -> bool:

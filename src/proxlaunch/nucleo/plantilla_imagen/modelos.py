@@ -23,7 +23,6 @@ EXTENSIONES_IMPORT = (".qcow2", ".raw", ".vmdk")
 # Avisos que deja el asistente en ``EstadoPlantillaImagen.avisos`` (códigos; los textos, la UI).
 AVISO_SIN_AMPLIAR = "sin_ampliar"  # el tamaño final no supera el de la imagen: no hay ``resize``
 AVISO_AJUSTE_DISCO_OMITIDO = "ajuste_omitido:disco"  # sin certeza de ``VM.Config.Disk``
-AVISO_SE_ASUME_QCOW2 = "se_asume_qcow2"  # URL ``.img``: se pide ``.qcow2`` (R-B2)
 AVISO_SIN_AGENTE_IMAGEN = "imagen_sin_agente"  # Ubuntu/Debian: la imagen no trae el agente
 AVISO_CONSOLA_SERIE = "consola_serie"  # con ``vga=serial0`` noVNC queda en negro
 AVISO_SOLO_CLON_COMPLETO = "solo_clon_completo"  # destino LVM grueso (DB-6)

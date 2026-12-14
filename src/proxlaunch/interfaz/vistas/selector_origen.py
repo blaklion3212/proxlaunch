@@ -179,7 +179,6 @@ class SelectorOrigen(QWidget):
         self._destino_imagen = 0  # disco para el que se abrió el catálogo (0 = el del sistema)
         self._firma_otras: object = None
         self._plantilla = RefPlantilla()
-        self._modo_efectivo: ModoClon | None = None
         self.dialogo_catalogo: DialogoCatalogo | None = None
         # Pregunta de CA-O01.3; se puede sustituir (pruebas) sin abrir una caja modal.
         self.confirmar_cambio: Callable[[str], bool] = self._confirmar_cambio_por_defecto
@@ -610,7 +609,6 @@ class SelectorOrigen(QWidget):
 
     def establecer_modo_efectivo(self, modo: ModoClon | None) -> None:
         """Dice qué modo se aplicará de verdad con el automático (``ENLAZADO``/``COMPLETO``)."""
-        self._modo_efectivo = modo
         if modo is None:
             poner_mensaje(self.etiqueta_modo_efectivo, None)
         elif modo == ModoClon.ENLAZADO:

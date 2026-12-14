@@ -248,7 +248,6 @@ class ArchivoAbierto:
     """
 
     def __init__(self, fd: int, info: os.stat_result, nombre: str) -> None:
-        self._fd = fd
         self._nombre = nombre
         self._huella = _huella_de(info)
         self._flujo: BinaryIO | None = os.fdopen(fd, "rb")  # toma posesión del descriptor

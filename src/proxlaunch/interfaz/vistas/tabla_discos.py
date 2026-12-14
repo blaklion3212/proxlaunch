@@ -351,17 +351,6 @@ class TablaDiscos(QWidget):
         """Etiquetas «scsi0», «virtio0»... en el mismo orden que ``discos()``."""
         return [f.indice.text() for f in self._filas]
 
-    @staticmethod
-    def etiquetas_para(discos: Sequence[Disco]) -> list[str]:
-        """Etiquetas «scsi0»... de una lista de discos (p. ej. tras el asistente de SO)."""
-        cuenta: dict[Bus, int] = {}
-        etiquetas: list[str] = []
-        for d in discos:
-            n = cuenta.get(d.bus, 0)
-            cuenta[d.bus] = n + 1
-            etiquetas.append(f"{d.bus}{n}")
-        return etiquetas
-
     def habilitar(self, habilitado: bool) -> None:
         self.setEnabled(habilitado)
 

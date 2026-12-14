@@ -99,15 +99,6 @@ def texto_motivo_opcion_c(motivo: str) -> str:
 # =============================================================================================
 
 
-def texto_intro_vnet() -> str:
-    return QCoreApplication.translate(
-        "TextosC",
-        "Una red virtual (VNet) es una red que define el administrador de Proxmox y reparte por "
-        "una zona; por ejemplo, la VNet «prod» de la zona «dc1». Conectas la máquina a ella como "
-        "a un bridge.",
-    )
-
-
 def texto_grupo_bridges() -> str:
     return QCoreApplication.translate("TextosC", "Bridges del servidor")
 

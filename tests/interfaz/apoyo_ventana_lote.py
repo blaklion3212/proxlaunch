@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QWidget
-
 from .apoyo import ClienteLoteFalso, CreacionPorVmid, sesion_falsa
 from .test_ventana_principal import conectar, esperar_validacion
 
@@ -96,7 +94,3 @@ def esperar_pausa(qtbot, v) -> None:
 def estados(v) -> list[str]:
     snap = v._lote.libro.instantanea() if v._lote.libro else v._lote.puente.instantanea()
     return [e.estado.value for e in snap]
-
-
-def hijos(v, tipo) -> list[QWidget]:
-    return v.findChildren(tipo)

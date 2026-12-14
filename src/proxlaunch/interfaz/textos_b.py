@@ -292,16 +292,6 @@ def texto_nota_deshacer_espera_ip() -> str:
     )
 
 
-def texto_tooltip_reintentar_ajustes() -> str:
-    """Ayuda de «Reintentar ajustes» (incluye cloud-init y contraseña de la fase B)."""
-    return QCoreApplication.translate(
-        "TextosB",
-        "Vuelve a aplicar lo que no se pudo cambiar tras clonar: etiquetas, procesadores, "
-        "memoria, tamaño del disco o la configuración inicial (cloud-init y contraseña). No "
-        "crea máquinas nuevas.",
-    )
-
-
 # =============================================================================================
 # Avisos de máquina (códigos en ``EntradaLibro.avisos`` y ``EstadoPlantillaImagen.avisos``)
 # =============================================================================================

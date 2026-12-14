@@ -127,7 +127,7 @@ class DialogoConexion(QDialog):
 
     def _construir(self, motivo: str | None) -> None:
         # Contenido desplazable y botones fijos abajo: nunca más alto que la pantalla.
-        capa, capa_pie, self.ajuste_alto = hacer_desplazable(self)
+        capa, capa_pie, _ = hacer_desplazable(self)
         self._motivo = mensaje(aviso=True)
         poner_mensaje(self._motivo, motivo, aviso=True)
         capa.addWidget(self._motivo)

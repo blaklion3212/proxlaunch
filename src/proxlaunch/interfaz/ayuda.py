@@ -782,24 +782,6 @@ CAMPOS_AYUDA_MVP3: tuple[str, ...] = (
     "lote_por_filas",
 )
 
-# Ayudas del origen del sistema operativo que deben tener texto (CA-O32.1).
-CAMPOS_AYUDA_ORIGEN: tuple[str, ...] = (
-    "origen",
-    "iso",
-    "subir",
-    "descargar_url",
-    "checksum",
-    "asistente_so",
-    "drivers_virtio",
-    "importar",
-    "formatos_disco",
-    "copia_por_mv",
-    "plantilla",
-    "enlazado_completo",
-    "storage_recordado",
-    "permisos_rol_ampliado",
-)
-
 # Campos técnicos que deben tener ayuda (CA-25.1, CA-25.2).
 CAMPOS_AYUDA: tuple[str, ...] = (
     "vmid",
