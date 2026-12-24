@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import contextlib
 import contextvars
+import functools
 import http.client
+import io
 import json
 import logging
+import socket
 import ssl
 import threading
 import time
@@ -125,23 +128,35 @@ class TransporteSubida(Protocol):
         ...
 
 
-# Envío de una subida: el socket usa un timeout corto por intento de escritura y se reintenta
-# mientras haya avance (CA-O12.6: 120 s sin avance), comprobando la cancelación en cada vuelta.
-TIMEOUT_ESCRITURA_S = 2.0
-# Riesgo conocido (QA-M4-09): la cancelación solo se comprueba durante la ESCRITURA del cuerpo.
-# Mientras se establece la conexión (``TIMEOUT_CONEXION``, 10 s) y mientras se espera la
-# respuesta del servidor tras enviar el cuerpo (hasta ``timeout_lectura``), cancelar no es
-# inmediata: surte efecto cuando termina esa espera. Por eso, si ya se envió todo el cuerpo,
-# el servicio trata la cancelación como «dejar de esperar» (la copia sigue en el servidor).
+# Cancelación (QA-M4-09). Con una subida en curso, o dentro de ``cancelable``, cada espera de red
+# se hace en pasos cortos y se comprueba la cancelación en cada vuelta, sin cambiar los plazos:
+# - conexión (DNS, TCP, TLS y huella, ``TIMEOUT_CONEXION``): se abre en un hilo aparte; al
+#   cancelar se deja de esperar y ese hilo cierra la conexión cuando termine (no llega a enviar
+#   nada HTTP);
+# - envío: el socket usa un timeout corto por intento de escritura y se reintenta mientras haya
+#   avance (CA-O12.6: 120 s sin avance);
+# - respuesta (``timeout_lectura`` sin recibir nada): se lee con timeouts cortos.
+# Si el cuerpo ya se envió entero, cancelar es «dejar de esperar»: la copia sigue en el servidor.
+TIMEOUT_ESCRITURA_S = 0.5
+_PASO_ESPERA_S = 0.2
 
 
 class _ControlEnvio:
-    """Estado de la subida en curso del hilo actual (lo lee la conexión al enviar)."""
+    """Control de las esperas de red del hilo actual (lo lee la conexión)."""
 
-    def __init__(self, cancelado: threading.Event | None, paro_s: float) -> None:
+    def __init__(
+        self, cancelado: threading.Event | None, paro_s: float, plazo_s: float | None = None
+    ) -> None:
         self.cancelado = cancelado
         self.paro_s = paro_s
+        self.limite = None if plazo_s is None else time.monotonic() + plazo_s
         self.ultimo_avance = time.monotonic()
+
+    def cortar(self) -> bool:
+        """``True`` si hay que dejar de esperar: se canceló o venció el plazo del bloque."""
+        if self.cancelado is not None and self.cancelado.is_set():
+            return True
+        return self.limite is not None and time.monotonic() > self.limite
 
 
 _ENVIO_ACTUAL: contextvars.ContextVar[_ControlEnvio | None] = contextvars.ContextVar(
@@ -149,11 +164,132 @@ _ENVIO_ACTUAL: contextvars.ContextVar[_ControlEnvio | None] = contextvars.Contex
 )
 
 
-class _ConexionHttps(urllib3.connection.HTTPSConnection):
-    """Conexión HTTPS que, durante una subida, escribe con timeout corto y reintento.
+class ConexionCancelada(SubidaCancelada):
+    """Se canceló mientras se establecía la conexión: la petición no llegó a enviarse."""
 
-    Fuera de una subida se comporta como la de urllib3. La huella y el TLS no cambian.
+
+@contextlib.contextmanager
+def cancelable(
+    cancelado: threading.Event | None = None, *, plazo_s: float | None = None
+) -> Iterator[None]:
+    """Las peticiones de este hilo dentro del bloque dejan de esperar (``SubidaCancelada``) si
+    se activa ``cancelado`` o si el bloque dura más de ``plazo_s``. Solo para lecturas: cortar
+    una escritura dejaría su resultado en el aire."""
+    marca = _ENVIO_ACTUAL.set(_ControlEnvio(cancelado, TIMEOUT_LECTURA, plazo_s))
+    try:
+        yield
+    finally:
+        _ENVIO_ACTUAL.reset(marca)
+
+
+class _LectorCancelable(io.RawIOBase):
+    """Lee del socket con timeouts cortos, con el mismo plazo de inactividad que tenía."""
+
+    def __init__(self, sock: Any, control: _ControlEnvio) -> None:
+        super().__init__()
+        self._sock = sock
+        self._control = control
+        self._plazo: float | None = sock.gettimeout()
+        # Mantiene abierto el socket mientras quede respuesta por leer (como ``makefile``).
+        self._referencia = sock.makefile("rb", buffering=0)
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, destino: Any) -> int:
+        limite = None if self._plazo is None else time.monotonic() + self._plazo
+        try:
+            self._sock.settimeout(_PASO_ESPERA_S)
+            while True:
+                try:
+                    return int(self._sock.recv_into(destino))
+                except TimeoutError:
+                    if self._control.cortar():
+                        raise SubidaCancelada from None
+                    if limite is not None and time.monotonic() > limite:
+                        raise TimeoutError("timed out") from None
+        finally:
+            self._sock.settimeout(self._plazo)
+
+    def close(self) -> None:
+        if not self.closed:
+            self._referencia.close()
+        super().close()
+
+
+class _RespuestaCancelable(http.client.HTTPResponse):
+    def __init__(self, sock: Any, *args: Any, control: _ControlEnvio, **kwargs: Any) -> None:
+        super().__init__(sock, *args, **kwargs)
+        lector = io.BufferedReader(_LectorCancelable(sock, control))
+        self.fp.close()
+        self.fp = lector  # type: ignore[assignment]
+
+
+class _ConexionHttps(urllib3.connection.HTTPSConnection):
+    """Conexión HTTPS cuyas esperas se pueden cancelar durante una subida o en ``cancelable``.
+
+    Fuera de eso se comporta como la de urllib3. La huella y el TLS no cambian.
     """
+
+    def connect(self) -> None:
+        control = _ENVIO_ACTUAL.get()
+        if control is None:
+            super().connect()
+            return
+        if control.cortar():
+            raise ConexionCancelada
+        conectar = super().connect
+        fin = threading.Event()
+        cerrojo = threading.Lock()
+        abandonada = threading.Event()
+        fallos: list[BaseException] = []
+
+        def _conectar() -> None:
+            try:
+                conectar()
+            except BaseException as e:  # se relanza en el hilo que espera
+                fallos.append(e)
+            finally:
+                with cerrojo:
+                    fin.set()
+                    if abandonada.is_set():
+                        self.close()
+
+        threading.Thread(target=_conectar, name="proxlaunch-conexion", daemon=True).start()
+        while not fin.wait(_PASO_ESPERA_S):
+            if not control.cortar():
+                continue
+            with cerrojo:
+                if fin.is_set():
+                    break
+                abandonada.set()
+                # urllib3 2.x asigna ``self.sock`` tras ``_new_conn()`` (DNS y TCP), así que
+                # antes no hay nada que cerrar. Durante el saludo TLS ese socket ya está
+                # separado (``wrap_socket``) y ``shutdown`` falla sin cortarlo. En ambos casos
+                # el hilo abandonado sigue hasta que la conexión termina o vence su plazo
+                # (``timeout_conexion``; el DNS, el del sistema) y se cierra sin enviar HTTP.
+                sock = self.sock
+                if sock is not None:
+                    with contextlib.suppress(OSError):
+                        sock.shutdown(socket.SHUT_RDWR)
+            raise ConexionCancelada
+        if control.cortar():  # se canceló cuando la conexión ya había terminado de abrirse
+            self.close()
+            raise ConexionCancelada
+        if fallos:
+            raise fallos[0]
+
+    def getresponse(self) -> Any:
+        control = _ENVIO_ACTUAL.get()
+        if control is None:
+            return super().getresponse()
+        self.response_class = functools.partial(  # type: ignore[assignment]
+            _RespuestaCancelable, control=control
+        )
+        try:
+            return super().getresponse()
+        finally:
+            del self.response_class
 
     def send(self, data: Any) -> None:
         control = _ENVIO_ACTUAL.get()
@@ -163,10 +299,11 @@ class _ConexionHttps(urllib3.connection.HTTPSConnection):
         sock = self.sock
         anterior = sock.gettimeout()
         vista = memoryview(data)
+        control.ultimo_avance = time.monotonic()
         try:
             sock.settimeout(TIMEOUT_ESCRITURA_S)
             while len(vista) > 0:
-                if control.cancelado is not None and control.cancelado.is_set():
+                if control.cortar():
                     raise SubidaCancelada
                 try:
                     n = sock.send(vista)
@@ -475,10 +612,12 @@ class TransporteHttp:
             raise ErrorProxLaunch(CodigoError.HUELLA_NO_CONFIADA, {"host": host})
         try:
             resp = self._enviar_subida(host, ruta, cuerpo, timeout_lectura)
-        except SubidaCancelada:
-            raise ErrorProxLaunch(
-                CodigoError.TRANSFERENCIA_CANCELADA, {"quedo_archivo": "desconocido"}
-            ) from None
+        except SubidaCancelada as e:
+            quedo = "no" if isinstance(e, ConexionCancelada) else "desconocido"
+            params = {"quedo_archivo": quedo}
+            if cuerpo.completo:  # ya no quedaba nada por enviar: la copia está en el servidor
+                params["cuerpo_completo"] = "1"
+            raise ErrorProxLaunch(CodigoError.TRANSFERENCIA_CANCELADA, params) from None
         except requests.exceptions.SSLError as e:
             if es_huella_distinta(e):
                 raise ErrorProxLaunch(

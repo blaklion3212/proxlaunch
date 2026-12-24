@@ -421,6 +421,17 @@ pveum acl modify /mapping/usb/llave-hasp --roles PVEMappingUser --users ana@pve
 pveum acl modify /mapping/cpu/gamer --roles PVEMappingUser --users ana@pve
 ```
 
+Si te conectas con un **API Token** que tiene activada la **separación de privilegios**, el permiso del usuario no basta: el
+token necesita el suyo, con `--tokens` y el identificador del token (nunca su secreto). Por ejemplo, con el token `lab` de
+`ana@pve`:
+
+```text
+pveum acl modify /mapping/pci/gpu-a2 --roles PVEMappingUser --tokens ana@pve!lab
+```
+
+Desde la 0.10.0, cuando falta uno de estos permisos, el formulario muestra la orden ya preparada y un botón para copiarla (ver
+[La orden para el administrador](#la-orden-para-el-administrador)).
+
 Para todos los mapeos PCI la ruta es `/mapping/pci`; para todos los del clúster, `/mapping`. **Qué puedo hacer en este
 servidor** tiene tres filas nuevas («Saber si un servidor es ARM», «Usar tarjetas PCI y USB del clúster» y «Usar modelos de CPU
 personalizados») que dicen «Sí», «No» o «No lo sé» y, cuando falta un permiso, le dan al administrador la orden con un
@@ -2667,8 +2678,9 @@ Esta sección reúne dos funciones que dependen de lo que tu administrador haya 
 - Además, `VM.Config.HWType` (ya está en el rol).
 - **Sin permiso**, ese mapeo aparece **desactivado** en la lista con el motivo («Falta el permiso Mapping.Use en
   /mapping/pci/gpu-ejemplo»). Si no tienes permiso sobre ninguno, la sección entera queda desactivada con la explicación y
-  se te da la orden que debe ejecutar el administrador. ProxLaunch **solo ve los mapeos sobre los que tienes algún permiso**:
-  si el administrador creó uno y no lo ves, falta el permiso.
+  se te da la orden que debe ejecutar el administrador (ver [La orden para el administrador](#la-orden-para-el-administrador)).
+  ProxLaunch **solo ve los mapeos sobre los que tienes algún permiso**: si el administrador creó uno y no lo ves, falta el
+  permiso.
 - «Qué puedo hacer en este servidor» tiene la fila **Usar tarjetas PCI y USB del clúster** (y **Usar modelos de CPU
   personalizados**): **Sí**, **No** o **No lo sé**, con el motivo.
 
@@ -2739,7 +2751,7 @@ quita una.»
 
 | Mensaje | Qué significa | Qué hacer |
 |---|---|---|
-| No tienes permiso para usar el mapeo «…» (falta «Mapping.Use» en /mapping/pci/…). Pide al administrador que te lo dé. | Falta el permiso. | Pásale al administrador la ruta indicada (ver [Permisos](#privilegios-opcionales-no-forman-parte-del-rol)). |
+| No tienes permiso para usar el mapeo «…» (falta «Mapping.Use» en /mapping/pci/…). Pide al administrador que te lo dé. | Falta el permiso. | Pásale al administrador la ruta indicada (ver [Permisos](#privilegios-opcionales-no-forman-parte-del-rol)) o la [orden que muestra el formulario](#la-orden-para-el-administrador). |
 | El mapeo «…» no tiene dispositivo en este servidor (…). | El mapeo no existe en el servidor donde se creó la máquina. | Elige otro servidor o mapeo. |
 | El hardware del servidor cambió y el mapeo «…» ya no es válido. Avisa al administrador. | El administrador debe revisar el mapeo. | Avísale. |
 | La tarjeta PCIe del mapeo «…» necesita que la máquina sea de tipo «q35». | La máquina no es q35. | Marca **Es una tarjeta PCIe** o cambia el tipo de máquina. |
@@ -2772,8 +2784,67 @@ los que existen en todos los servidores donde se crearán las máquinas**.
 - **Proxmox 9.2:** `Mapping.Use` en `/mapping/cpu/<modelo>`. Si falta, Proxmox responde «No tienes permiso para usar la CPU
   personalizada «…» (falta «Mapping.Use» en /mapping/cpu/…). Pide al administrador que te lo dé.»
 
+Si falta alguno de estos permisos, debajo de **Tipo de CPU** (modo avanzado) aparece qué pedir: ver
+[La orden para el administrador](#la-orden-para-el-administrador).
+
 Un **perfil** guarda el tipo de CPU (también `custom-…`), pero **no guarda los mapeos** (dependen del clúster). En un CSV se
 escribe en la columna `tipo_cpu`.
+
+### La orden para el administrador
+
+Desde la 0.10.0, cuando te falta un permiso de mapeo o de CPU personalizada, el propio formulario muestra un bloque de aviso
+que dice qué pedir. En los mapeos y en las CPU de Proxmox 9.2 incluye la orden `pveum` completa, con tu usuario, y un botón
+para copiarla. **ProxLaunch nunca ejecuta esas órdenes**: tú se las pasas al administrador y él las ejecuta en un servidor de
+Proxmox.
+
+**Dónde aparece:**
+
+| Qué falta | Dónde sale el bloque | Qué pide |
+|---|---|---|
+| `Mapping.Use` en todos los mapeos (la sección está desactivada) | En el grupo **Hardware del clúster**, encima de la casilla. | Una orden para `/mapping/pci` y otra para `/mapping/usb`. El texto explica cómo dar solo un mapeo. |
+| `Mapping.Use` en algún mapeo concreto, de la lista o ya elegido | En el mismo grupo, debajo de los botones (con la casilla marcada). | La orden de cada mapeo, `/mapping/pci/<mapeo>` o `/mapping/usb/<mapeo>`. |
+| CPU personalizada, **Proxmox 9.2** | Debajo de **Tipo de CPU** (modo avanzado). | Con un modelo `custom-…` elegido, `/mapping/cpu/<modelo>` (el nombre va sin `custom-`). Sin permiso sobre ningún modelo, `/mapping/cpu`. |
+| CPU personalizada, **Proxmox 8.4 a 9.1** | Debajo de **Tipo de CPU** (modo avanzado). | Solo el texto, **sin orden ni botón**: `Sys.Audit` en `/nodes` (por ejemplo, el rol `PVEAuditor` en `/`) o `VM.Config.CPU` en `/vms` (por ejemplo, el rol `PVEVMAdmin` en `/vms`), según cuál falte. |
+
+**Ejemplo.** Si `ana@pve` no tiene permiso sobre el mapeo `gpu-ejemplo`, el bloque dice:
+
+> Para que ana@pve pueda usar el mapeo «gpu-ejemplo», el administrador ejecuta en un servidor de Proxmox: pveum acl modify
+> /mapping/pci/gpu-ejemplo --roles PVEMappingUser --users ana@pve. Para todos los mapeos de este tipo: /mapping/pci.
+
+y el botón **Copiar la orden** deja en el portapapeles solo esto, en texto plano:
+
+```text
+pveum acl modify /mapping/pci/gpu-ejemplo --roles PVEMappingUser --users ana@pve
+```
+
+**Con un API Token.** Si te conectaste con un token (por ejemplo `ana@pve!lab`), el texto añade «Si el token tiene la
+separación de privilegios activada, hace falta también la segunda orden: …» y el botón pasa a llamarse **Copiar las
+órdenes**. Copia una orden por línea:
+
+```text
+pveum acl modify /mapping/pci/gpu-ejemplo --roles PVEMappingUser --users ana@pve
+pveum acl modify /mapping/pci/gpu-ejemplo --roles PVEMappingUser --tokens ana@pve!lab
+```
+
+La segunda hace falta si el token tiene la separación de privilegios activada. Ni el texto ni lo que se copia incluyen nunca el
+**secreto** del token, solo su identificador.
+
+**Varios mapeos sin permiso.** El bloque detalla como mucho **3 mapeos**. Si hay más, añade «Hay más mapeos sin permiso (N);
+«Copiar las órdenes» las incluye todas.», donde N es el número de los que no se detallan. El botón copia las órdenes de todos:
+primero, para cada mapeo, la de `--users` y, si usas token, la de `--tokens`.
+
+**Cuando no se puede copiar.** Las órdenes solo se arman con valores seguros para escribirlos en una consola. Si alguno no lo
+es (por ejemplo, lleva espacios o símbolos especiales), el texto muestra un marcador en su lugar y esa orden no se copia:
+
+| Valor no seguro | Marcador en el texto | Botón |
+|---|---|---|
+| Tu usuario | `usuario@pve` | No aparece. |
+| El identificador de un mapeo | `<mapeo>` | Copia solo las órdenes de los demás mapeos; si no queda ninguna, no aparece. |
+| El nombre de una CPU personalizada (9.2) | `<modelo>` | No aparece. |
+
+Si lo único que no es seguro es el nombre del token, se ofrece solo la orden del usuario (`--users`).
+
+Puedes además seleccionar el texto del bloque con el ratón o el teclado.
 
 ### En lotes, CSV y archivos
 
@@ -5333,14 +5404,14 @@ Los puntos suspensivos (…) son datos que cambian en cada caso. Los avisos no i
 | El mapeo «…» no tiene dispositivo en …. Quita esos servidores del lote o elige otro mapeo. | El mapeo existe, pero no en todos los servidores del lote. | Quita esos servidores o elige otro mapeo. |
 | No hay mapeos que puedas usar (o no pude leerlos). Pide al administrador que cree un mapeo y te dé el permiso «Mapping.Use» sobre él. | La lista sale vacía. | Pídelo; ver [Permisos](#privilegios-opcionales-no-forman-parte-del-rol). |
 | No pude leer los mapeos de PCI (o USB). | Falló la lectura de una de las dos listas; la otra se muestra. | **Releer**. |
-| No tienes permiso para usar el mapeo «…» (falta «Mapping.Use» en /mapping/pci/…). Pide al administrador que te lo dé. | Falta `Mapping.Use`. | Pásale al administrador la orden de la guía de permisos. |
+| No tienes permiso para usar el mapeo «…» (falta «Mapping.Use» en /mapping/pci/…). Pide al administrador que te lo dé. | Falta `Mapping.Use`. | Pásale al administrador la [orden que muestra el formulario](#la-orden-para-el-administrador) (botón **Copiar la orden** o **Copiar las órdenes**). |
 | Para usar la tarjeta como gráfica principal, marca también «Es una tarjeta PCIe». | **Es la gráfica principal** sin PCIe. | Marca **Es una tarjeta PCIe**. |
 | Una máquina admite como máximo 16 tarjetas PCI y 5 dispositivos USB. | Demasiados dispositivos. | Quita alguno. |
 | El mapeo «…» está dos veces en la misma máquina; quita una. | Mapeo repetido. | Quita la fila repetida. |
 | Solo podrán arrancar K de las N máquinas de … a la vez con el mapeo «…»… | Aviso: hay menos dispositivos que máquinas. | Se crean todas; enciende solo las que quepan. |
 | «Mantener el controlador del servidor» necesita Proxmox 9.1 o posterior (esta versión es …). | Opción de PCI no disponible en esta versión. | Desmárcala. |
 | La CPU personalizada «…» no existe en …. Elige otra o pide al administrador que la cree. | El modelo `custom-…` no existe en algún servidor. | Elige otro tipo de CPU. |
-| No tienes permiso para usar la CPU personalizada «…» (falta «Mapping.Use» en /mapping/cpu/…). / (falta «Sys.Audit» en /nodes) | Falta el permiso de CPU personalizadas (según tu versión de Proxmox). | Pídelo; ver [Permisos](#privilegios-opcionales-no-forman-parte-del-rol). |
+| No tienes permiso para usar la CPU personalizada «…» (falta «Mapping.Use» en /mapping/cpu/…). / (falta «Sys.Audit» en /nodes) | Falta el permiso de CPU personalizadas (según tu versión de Proxmox). | Pídelo; el formulario indica [qué pedir](#la-orden-para-el-administrador). Ver [Permisos](#privilegios-opcionales-no-forman-parte-del-rol). |
 | No pude saber si el servidor … es x86 o ARM (falta el permiso «Sys.Audit»). Lo trato como x86. Si es ARM64, indícalo en Opciones avanzadas. | No se pudo leer el tipo de procesador. | Pide `Sys.Audit` o elige **Arquitectura de este servidor** en modo avanzado. |
 | El servidor no tiene IOMMU activado: no puede pasar tarjetas PCI a las máquinas. El administrador debe activarlo en la BIOS y en el arranque de Proxmox. | Al encender, Proxmox no pudo preparar la tarjeta PCI porque el servidor no tiene IOMMU. | Pide al administrador que active la virtualización de E/S (VT-d o AMD-Vi) y IOMMU en Proxmox. |
 | La tarjeta PCIe del mapeo «…» necesita que la máquina sea de tipo «q35». | Al encender, la tarjeta se marcó como PCIe en una máquina que no es q35. | Elige el tipo de máquina q35 o desmarca PCIe. |
@@ -5551,6 +5622,13 @@ administrador que active `sparse` (y, para los discos ya creados, `zfs set refre
 actualiza el servidor). Una versión más nueva se admite con un aviso. Con la rama 8 verás un aviso de que ya no recibe
 actualizaciones de seguridad: conviene pasar a Proxmox 9. Los privilegios de cloud-init y de esperar la IP cambian entre la
 8.x y la 9.x (ver [Privilegios opcionales](#privilegios-opcionales-no-forman-parte-del-rol)).
+
+**Mantén los nodos actualizados.** Proxmox publica correcciones de seguridad en la rama 9.3, así que conviene que el
+administrador las aplique. Antes de actualizar, ten en cuenta que la versión **11.1.3-5** del paquete `pve-qemu-kvm` puede
+colgar el arranque de las máquinas con UEFI (OVMF), como las que ProxLaunch crea con el tipo de arranque **UEFI (OVMF)**. La
+corrección es la **11.1.3-7**, que a 2026-12-23 estaba en el repositorio de pruebas. Actualiza a la 11.1.3-7 en cuanto llegue
+al repositorio que uses y, mientras tanto, no instales la 11.1.3-5. Después de actualizar, comprueba que las máquinas con UEFI
+arrancan.
 
 **¿Qué diferencia hay entre un perfil de máquina y un lote guardado?** Un perfil guarda **solo el hardware** y no el nombre,
 el número ni el nodo. Un lote guardado recuerda **todo el lote**: hardware, cantidad, nombres, números y dónde crearlas. Los

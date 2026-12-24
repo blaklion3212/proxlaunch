@@ -1273,9 +1273,11 @@ def texto_pedir_al_administrador(
             "7. Opcional, para usar tarjetas PCI o USB del clúster y CPUs personalizadas: crear "
             "los mapeos (Datacenter → Mapeo de recursos) y dar a mi usuario el rol "
             "PVEMappingUser sobre ellos, por ejemplo: pveum acl modify /mapping/pci/<mapeo> "
-            "--roles PVEMappingUser --users <usuario> (o /mapping/usb/<mapeo>; /mapping para "
-            "todos). Para CPUs personalizadas en Proxmox 8.4 a 9.1 basta «Sys.Audit» en /nodes; "
-            "en 9.2, /mapping/cpu/<modelo>.",
+            "--roles PVEMappingUser --users <usuario> (o /mapping/usb/<mapeo>; /mapping/pci o "
+            "/mapping/usb para todos los de ese tipo). Si me conecto con un token de API con "
+            "separación de privilegios, el permiso se da también al token: --tokens "
+            "<usuario>!<token>. Para CPUs personalizadas en Proxmox 8.4 a 9.1 basta «Sys.Audit» "
+            "en /nodes; en 9.2, /mapping/cpu/<modelo>.",
         ),
     ]
     comando = nota_comando_privilegios(caps)

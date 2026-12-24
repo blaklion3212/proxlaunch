@@ -2,6 +2,7 @@
 # Calidad de ProxLaunch en Linux (RF-E32, RF-E33): lockfile con hashes, ruff, mypy, pytest y cobertura.
 # Orden fijo; cada paso falla el script si falla. Nunca ejecuta pruebas de laboratorio (D-15).
 # Uso: empaquetado/calidad.sh
+# Opcional (necesita red): PROXLAUNCH_AUDITAR_CVE=1 (o =estricto) añade la auditoría de CVE (RF-E21b).
 set -euo pipefail
 
 NOMBRE_SCRIPT="calidad"
@@ -39,6 +40,14 @@ paso "pytest (sin pruebas de laboratorio)" \
 paso "Cobertura del núcleo >= 85 %" \
     "$PY" -m coverage report --include='*/proxlaunch/nucleo/*' --fail-under=85
 paso "Cobertura global >= 75 %" "$PY" -m coverage report --fail-under=75
+
+# Auditoría de CVE: desactivada por defecto (las MVs pueden no tener salida a la red).
+case "${PROXLAUNCH_AUDITAR_CVE:-0}" in
+    0) ;;
+    1) paso "Auditoría de CVE (opcional)" bash empaquetado/auditar-cve.sh ;;
+    estricto) paso "Auditoría de CVE (estricta)" bash empaquetado/auditar-cve.sh --estricto ;;
+    *) die "PROXLAUNCH_AUDITAR_CVE admite 0, 1 o estricto" ;;
+esac
 
 resumen_tiempos
 msg "CALIDAD CORRECTA"

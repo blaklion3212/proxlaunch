@@ -33,6 +33,11 @@ from proxlaunch.interfaz.textos import (
     tooltip_plano,
 )
 from proxlaunch.interfaz.textos_d import (
+    orden_admin_mapeo,
+    orden_admin_mapeos_todos,
+    texto_admin_mapeo,
+    texto_admin_mapeos_todos,
+    texto_admin_mas_mapeos,
     texto_hardware_sin_leer,
     texto_intro_hardware_cluster,
     texto_leyendo_mapeos,
@@ -45,6 +50,7 @@ from proxlaunch.interfaz.textos_d import (
     texto_sin_mapeos_de,
 )
 from proxlaunch.interfaz.vistas.campos import boton_ayuda, etiqueta, mensaje, poner_mensaje
+from proxlaunch.interfaz.vistas.orden_admin import BloqueOrdenAdmin
 from proxlaunch.nucleo.arquitectura.modelos import Arquitectura
 from proxlaunch.nucleo.errores import ErrorProxLaunch
 from proxlaunch.nucleo.hardware_cluster.modelos import (
@@ -64,6 +70,7 @@ from proxlaunch.nucleo.origen.permisos import estado_mapeo
 from proxlaunch.nucleo.validacion import Problema, Severidad
 
 _CAMPOS_PROPIOS = ("hardware_cluster", "hostpci", "usb")
+_MAX_MAPEOS_DETALLADOS = 3  # más allá, solo el botón los incluye todos
 
 
 class _FilaDispositivo(QWidget):
@@ -223,6 +230,7 @@ class SeccionHardwareCluster(QGroupBox):
         self._disponible = True
         self._pedido = False  # ya se emitió ``pide_mapeos``
         self._ocupado = False
+        self._usuario = ""  # usuario de la conexión (con ``!token``), para las órdenes
         self._filas: list[_FilaDispositivo] = []
 
         capa = QVBoxLayout(self)
@@ -233,6 +241,8 @@ class SeccionHardwareCluster(QGroupBox):
         capa.addLayout(cabecera)
         self._motivo = mensaje(aviso=True)  # por qué está deshabilitada (RF-D0.3)
         capa.addWidget(self._motivo)
+        self.bloque_admin_general = BloqueOrdenAdmin()  # sin permiso sobre ningún mapeo
+        capa.addWidget(self.bloque_admin_general)
         self.chk_activar = QCheckBox(
             QCoreApplication.translate(
                 "SeccionHardwareCluster", "Dar a la máquina tarjetas PCI o USB del clúster"
@@ -265,6 +275,8 @@ class SeccionHardwareCluster(QGroupBox):
             botones.addWidget(b)
         botones.addStretch(1)
         cuerpo.addLayout(botones)
+        self.bloque_admin = BloqueOrdenAdmin()  # mapeos concretos sin permiso
+        cuerpo.addWidget(self.bloque_admin)
         self._nota_arm = mensaje(aviso=True)
         self._errores = mensaje(error=True)
         self._avisos = mensaje(aviso=True)
@@ -292,11 +304,21 @@ class SeccionHardwareCluster(QGroupBox):
             self._llenar_fila(fila)
         self._refrescar()
 
+    def establecer_usuario(self, usuario: str, permisos: PermisosEfectivos | None) -> None:
+        """Usuario de la conexión (va en la orden para el administrador) y sus permisos."""
+        self._usuario = usuario
+        if permisos is not None and self._info is not None and permisos != self._permisos:
+            self._permisos = permisos
+            for fila in self._filas:
+                self._llenar_fila(fila)
+        self._refrescar()
+
     def reiniciar(self) -> None:
         """Otro servidor: se olvidan los mapeos leídos del anterior y la lectura pedida."""
         self._info = None
         self._permisos = None
         self._pedido = False
+        self._usuario = ""
         for fila in self._filas:
             fila.llenar(None, None, None)
         self._refrescar()
@@ -505,7 +527,33 @@ class SeccionHardwareCluster(QGroupBox):
             return texto_problema_d(Problema("hardware_cluster", "V-D50", Severidad.AVISO, {}))
         return "\n".join(lineas) or None
 
+    def _sin_permiso(self) -> list[tuple[TipoMapeo, str]]:
+        """Mapeos (listados o ya elegidos) sobre los que falta ``Mapping.Use``."""
+        claves = [(m.tipo, m.id) for m in (self._info.mapeos or ())] if self._info else []
+        claves += [(f.tipo, i) for f in self._filas if (i := f.mapeo()) is not None]
+        return [
+            (t, i) for t, i in dict.fromkeys(claves) if estado_mapeo(self._permisos, t, i) is False
+        ]
+
+    def _refrescar_orden_admin(self) -> None:
+        # Sección entera deshabilitada por permisos: no se conoce ningún mapeo concreto.
+        if not self._disponible and self._usuario:
+            self.bloque_admin_general.poner(
+                texto_admin_mapeos_todos(self._usuario), orden_admin_mapeos_todos(self._usuario)
+            )
+        else:
+            self.bloque_admin_general.poner(None)
+        faltan = self._sin_permiso() if self._usuario else []
+        lineas = [
+            texto_admin_mapeo(t, i, self._usuario) for t, i in faltan[:_MAX_MAPEOS_DETALLADOS]
+        ]
+        if len(faltan) > _MAX_MAPEOS_DETALLADOS:
+            lineas.append(texto_admin_mas_mapeos(len(faltan) - _MAX_MAPEOS_DETALLADOS))
+        ordenes = [o for t, i in faltan for o in orden_admin_mapeo(t, i, self._usuario)]
+        self.bloque_admin.poner("\n".join(lineas) or None, ordenes)
+
     def _refrescar(self) -> None:
+        self._refrescar_orden_admin()
         activo = self.chk_activar.isChecked() and self._disponible
         self._cuerpo.setVisible(activo)
         self.chk_activar.setEnabled(self._disponible)

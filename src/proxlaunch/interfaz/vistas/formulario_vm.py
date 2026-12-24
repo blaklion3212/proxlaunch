@@ -38,6 +38,10 @@ from proxlaunch.interfaz.textos import (
 )
 from proxlaunch.interfaz.textos_d import (
     etiqueta_experimental_arm,
+    orden_admin_cpu,
+    orden_admin_cpus_todas,
+    texto_admin_cpu,
+    texto_admin_cpus_todas,
     texto_arquitectura,
     texto_arquitectura_detectada,
     texto_cambios_arquitectura,
@@ -54,6 +58,7 @@ from proxlaunch.interfaz.vistas.campos import (
     mensaje,
     poner_mensaje,
 )
+from proxlaunch.interfaz.vistas.orden_admin import BloqueOrdenAdmin
 from proxlaunch.interfaz.vistas.seccion_cloudinit import SeccionCloudInit
 from proxlaunch.interfaz.vistas.seccion_firewall import SeccionFirewall
 from proxlaunch.interfaz.vistas.seccion_hardware_cluster import SeccionHardwareCluster
@@ -100,6 +105,7 @@ from proxlaunch.nucleo.opciones.modelos import (
 )
 from proxlaunch.nucleo.origen.asistente import aplicar_asistente
 from proxlaunch.nucleo.origen.capacidades_origen import Disponibilidad
+from proxlaunch.nucleo.origen.permisos import estado_cpu_personalizada
 from proxlaunch.nucleo.red.modelos import RedClon
 from proxlaunch.nucleo.red.redes_nodo import RedesNodo, interseccion_redes
 from proxlaunch.nucleo.red.tarjetas import tarjetas_finales
@@ -233,6 +239,7 @@ class FormularioVM(QWidget):
         self._errores_cpu: dict[str, ErrorProxLaunch] = {}
         self._cpus_pedidas: set[str] = set()
         self._estados_d: dict[OpcionD, EstadoOpcion] = {}
+        self._usuario_admin: tuple[str, PermisosEfectivos | None] = ("", None)
 
         capa = QVBoxLayout(self)
         capa.setContentsMargins(0, 0, 0, 0)
@@ -637,6 +644,7 @@ class FormularioVM(QWidget):
         self._aviso_cpu.hide()
         # Fase D: por qué no hay CPUs personalizadas (permiso, lectura fallida, modelos ocultos).
         self._aviso_cpu_d = mensaje(aviso=True)
+        self.bloque_admin_cpu = BloqueOrdenAdmin()
         self.memoria = QLineEdit("2")
         self.memoria.setMaximumWidth(100)
         self.fila_memoria = FilaCampo(self.tr("Memoria (GiB)"), self.memoria, "memoria")
@@ -657,6 +665,7 @@ class FormularioVM(QWidget):
             self.fila_cpu,
             self._aviso_cpu,
             self._aviso_cpu_d,
+            self.bloque_admin_cpu,
             self.fila_memoria,
             self.fila_balloon,
             self.fila_balloon_min,
@@ -665,6 +674,9 @@ class FormularioVM(QWidget):
         self._registrar_avanzado(self.fila_cpu)
         self._registrar_avanzado(self._aviso_cpu, lambda: self.combo_cpu.currentData() == "host")
         self._registrar_avanzado(self._aviso_cpu_d, lambda: bool(self._aviso_cpu_d.text()))
+        self._registrar_avanzado(
+            self.bloque_admin_cpu, lambda: bool(self.bloque_admin_cpu.texto.text())
+        )
         self._registrar_avanzado(self.fila_balloon)
         self._registrar_avanzado(
             self.fila_balloon_min, lambda: self.combo_balloon.currentData() is True
@@ -1387,6 +1399,8 @@ class FormularioVM(QWidget):
         self._cpus.clear()
         self._errores_cpu.clear()
         self._cpus_pedidas.clear()
+        self._usuario_admin = ("", None)
+        self.bloque_admin_cpu.poner(None)
         self._cambios_arq = ()
         self._nodo_sincronizado = ""
         self.seccion_hardware.reiniciar()
@@ -1503,6 +1517,44 @@ class FormularioVM(QWidget):
         ):
             avisos.append(texto_cpu_arm_sin_listar())
         poner_mensaje(self._aviso_cpu_d, "\n".join(avisos) or None, aviso=True)
+        self._refrescar_orden_cpu()
+
+    def establecer_usuario_conexion(self, usuario: str) -> None:
+        """Usuario de la conexión (con ``!nombre`` si es un token; nunca el secreto): va en las
+        órdenes para el administrador que se muestran cuando falta un permiso (RF-D5.2). Barato:
+        ignora lo que no cambió."""
+        inv = self._inv
+        permisos = inv.catalogo.permisos if inv is not None and inv.catalogo is not None else None
+        if (usuario, permisos) == self._usuario_admin:
+            return
+        self._usuario_admin = (usuario, permisos)
+        self.seccion_hardware.establecer_usuario(usuario, permisos)
+        self._refrescar_orden_cpu()
+        self._aplicar_modo()
+
+    def _refrescar_orden_cpu(self) -> None:
+        """La orden para la CPU elegida sin permiso o, si no hay ninguna, para todas."""
+        usuario, permisos = self._usuario_admin
+        caps = self._caps_c
+        texto: str | None = None
+        ordenes: tuple[str, ...] = ()
+        if usuario and caps is not None:
+            por_mapeo = caps.tiene(Funcion.CPU_PERSONALIZADA_POR_MAPPING)
+            estado = self._estados_d.get(OpcionD.CPU_PERSONALIZADA)
+            # Antes de 9.2 pueden faltar dos permisos distintos: ya lo calculó la disponibilidad.
+            falta = (estado.params if estado is not None else {}).get("privilegio", "Sys.Audit")
+            cpu = str(self.combo_cpu.currentData() or "")
+            if es_cpu_personalizada(cpu):
+                if estado_cpu_personalizada(permisos, caps, cpu) is False:
+                    texto = texto_admin_cpu(cpu, usuario, por_mapeo=por_mapeo, falta=falta)
+                    ordenes = orden_admin_cpu(cpu, usuario, por_mapeo=por_mapeo)
+            elif not self._cpu_personalizada_permitida():
+                if por_mapeo:
+                    texto = texto_admin_cpus_todas(usuario)
+                    ordenes = orden_admin_cpus_todas(usuario)
+                else:
+                    texto = texto_admin_cpu("", usuario, por_mapeo=False, falta=falta)
+        self.bloque_admin_cpu.poner(texto, ordenes)
 
     def establecer_disponibilidad_d(self, estados: Mapping[OpcionD, EstadoOpcion]) -> None:
         """Habilita o deshabilita las opciones de la fase D según privilegios y versión
@@ -2050,6 +2102,7 @@ class FormularioVM(QWidget):
         self._al_editar(fila)
 
     def _al_cambiar_tipo_cpu(self, _i: int) -> None:
+        self._refrescar_orden_cpu()
         self._aplicar_modo()
         self._al_editar()
 

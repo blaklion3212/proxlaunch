@@ -104,9 +104,9 @@ def test_qa_m4_02_cancelar_esperando_al_servidor_es_sin_esperar_sin_afirmar_nada
     assert m.registro.lista()[-1].estado == EstadoTransferencia.SIN_ESPERAR
 
 
-def test_qa_m4_02_cancelar_con_todo_el_cuerpo_ya_entregado_tambien_es_sin_esperar(m):
+def test_qa_m4_02_cancelar_sin_el_cierre_multiparte_es_cancelada_aunque_el_archivo_salio(m):
     # 5000 bytes caben en un solo trozo: el 1.º es la cabecera, el 2.º el archivo entero y el
-    # 3.º el cierre. Se cancela justo tras entregar el archivo completo (hechos >= tamaño).
+    # 3.º el cierre. Sin el cierre el servidor no tiene la copia (hechos >= tamaño no basta).
     llamadas = []
 
     def cancela_tras_el_archivo():
@@ -116,7 +116,7 @@ def test_qa_m4_02_cancelar_con_todo_el_cuerpo_ya_entregado_tambien_es_sin_espera
 
     m.srv.fallos["durante_subida"] = cancela_tras_el_archivo
     r = m.subir()
-    assert r.estado == EstadoTransferencia.SIN_ESPERAR and r.quedo_archivo is None
+    assert r.estado == EstadoTransferencia.CANCELADA and r.quedo_archivo is False
 
 
 def test_qa_m4_02_cancelar_a_mitad_del_envio_sigue_siendo_cancelada_y_mira_el_catalogo(m):

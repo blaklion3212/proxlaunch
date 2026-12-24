@@ -155,6 +155,9 @@ la MV: un fallo a medias no puede dejar un artefacto viejo con aspecto de nuevo.
   `uv pip compile --generate-hashes` (CPython 3.13) y se instalan con `--require-hashes --no-deps`.
   `python empaquetado/comun/comprobar_lock.py` falla si `pyproject.toml` cambió sin regenerar (`--regenerar` los
   recompila).
+- **Vulnerabilidades conocidas (opcional):** `empaquetado/auditar-cve.sh` / `auditar-cve.ps1` auditan los lockfiles con
+  `pip-audit` (fijado con hashes en `empaquetado/auditoria/`). Necesita red y no bloquea salvo con `--estricto` /
+  `-Estricto`.
 - **Herramientas con suma fijada:** `uv` en Linux (`linux/herramientas.sh`); CPython e Inno Setup en Windows
   (`entornos/windows/herramientas.json`, que `windows/preparar-build.ps1` vuelve a verificar, incluida la firma
   Authenticode). Sin `curl | sh`.
@@ -254,7 +257,9 @@ Verificados al cerrar el MVP 5: suite local con 7790 pruebas correctas;
 
 ## 9. Pendientes conocidos
 
-- RF-E21b (auditoría de CVE, «Debería»): no implementada.
+- RF-E21b (auditoría de CVE, «Debería»): implementada como paso opcional (`empaquetado/auditar-cve.sh` / `.ps1`, o
+  `PROXLAUNCH_AUDITAR_CVE=1` en la calidad; ver «Auditoría de vulnerabilidades» en `empaquetado/LEEME.md`). La parte de
+  Windows está sin probar.
 - Exclusión inversa con el laboratorio: no implementada.
 - La semilla de cloud-init por disco vvfat no se probó en una MV nueva (las de Ubuntu ya existían).
 - `AppMutex=ProxLaunch.InstanciaUnica` figura en el `.iss` pero la aplicación no crea ese mutex; la detección de la

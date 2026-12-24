@@ -824,7 +824,7 @@
     </message>
     <message>
         <location filename="../../interfaz/ayuda.py" line="1271"/>
-        <source>7. Opcional, para usar tarjetas PCI o USB del clúster y CPUs personalizadas: crear los mapeos (Datacenter → Mapeo de recursos) y dar a mi usuario el rol PVEMappingUser sobre ellos, por ejemplo: pveum acl modify /mapping/pci/&lt;mapeo&gt; --roles PVEMappingUser --users &lt;usuario&gt; (o /mapping/usb/&lt;mapeo&gt;; /mapping para todos). Para CPUs personalizadas en Proxmox 8.4 a 9.1 basta «Sys.Audit» en /nodes; en 9.2, /mapping/cpu/&lt;modelo&gt;.</source>
+        <source>7. Opcional, para usar tarjetas PCI o USB del clúster y CPUs personalizadas: crear los mapeos (Datacenter → Mapeo de recursos) y dar a mi usuario el rol PVEMappingUser sobre ellos, por ejemplo: pveum acl modify /mapping/pci/&lt;mapeo&gt; --roles PVEMappingUser --users &lt;usuario&gt; (o /mapping/usb/&lt;mapeo&gt;; /mapping/pci o /mapping/usb para todos los de ese tipo). Si me conecto con un token de API con separación de privilegios, el permiso se da también al token: --tokens &lt;usuario&gt;!&lt;token&gt;. Para CPUs personalizadas en Proxmox 8.4 a 9.1 basta «Sys.Audit» en /nodes; en 9.2, /mapping/cpu/&lt;modelo&gt;.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1166,6 +1166,19 @@
     <message>
         <location filename="../../interfaz/vistas/bloque_lote.py" line="717"/>
         <source>Se llamarán: {nombres}</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>BloqueOrdenAdmin</name>
+    <message>
+        <location filename="../../interfaz/vistas/orden_admin.py" line="41"/>
+        <source>Copiar la orden</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/vistas/orden_admin.py" line="43"/>
+        <source>Copiar las órdenes</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -4549,392 +4562,392 @@
 <context>
     <name>FormularioVM</name>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="295"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="302"/>
         <source>General</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="299"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="1739"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="306"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="1791"/>
         <source>Número de máquina (VMID)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="301"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="308"/>
         <source>por ejemplo srv-web-01</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="302"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="309"/>
         <source>Nombre</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="304"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="311"/>
         <source>Automático</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="305"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="312"/>
         <source>Manual</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="322"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="329"/>
         <source>Nodo destino</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="326"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="333"/>
         <source>Detectarla automáticamente</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="334"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="342"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="341"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="349"/>
         <source>Arquitectura de este servidor</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="376"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="379"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="383"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="386"/>
         <source>Encender al terminar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="377"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="384"/>
         <source>Enciende la máquina cuando termina de crearse y de ajustarse.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="382"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="387"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="389"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="394"/>
         <source>Esperar la IP de cada máquina</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="384"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="391"/>
         <source>Tras encender cada máquina, ProxLaunch pregunta a Proxmox por su IP hasta que la tenga o se acabe el plazo. Necesita el agente invitado dentro de la máquina.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="391"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="400"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="1759"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="398"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="407"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="1811"/>
         <source>Plazo (segundos)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="393"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="400"/>
         <source>Segundos que se espera la IP de cada máquina, entre 10 y 1800.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="403"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="410"/>
         <source>Esperar la IP</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="405"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="409"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="412"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="416"/>
         <source>Arrancar con el servidor</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="406"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="413"/>
         <source>La máquina se enciende sola cuando arranca el servidor Proxmox.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="412"/>
         <location filename="../../interfaz/vistas/formulario_vm.py" line="419"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="426"/>
         <source>Añadir notas de origen</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="414"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="421"/>
         <source>Escribe en las notas de la máquina que la creó ProxLaunch: versión, fecha, lote y perfil.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="421"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="423"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="428"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="430"/>
         <source>Incluir mi usuario en las notas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="422"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="429"/>
         <source>Escribe tu usuario de Proxmox en las notas de origen.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="426"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="429"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="433"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="436"/>
         <source>Cualquiera con acceso a la máquina en Proxmox podrá ver tu usuario.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="440"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="446"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="447"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="453"/>
         <source>Notas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="442"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="449"/>
         <source>Texto libre para la descripción de la máquina (opcional)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="448"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="456"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="455"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="463"/>
         <source>Etiquetas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="449"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="456"/>
         <source>por ejemplo web, produccion</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="452"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="459"/>
         <source>Separadas por comas. Se suman a las etiquetas que ProxLaunch pone siempre. Solo minúsculas, números, «_», «-», «+» y «.».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="458"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="461"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="465"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="468"/>
         <source>Pool</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="459"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="466"/>
         <source>Pool de recursos donde se crea la máquina.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="465"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="469"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="1753"/>
-        <source>Orden de arranque</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="467"/>
-        <source>Número de orden con que arranca respecto a otras máquinas. Vacío = sin orden.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../interfaz/vistas/formulario_vm.py" line="472"/>
         <location filename="../../interfaz/vistas/formulario_vm.py" line="476"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="1754"/>
-        <source>Espera (s)</source>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="1805"/>
+        <source>Orden de arranque</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../interfaz/vistas/formulario_vm.py" line="474"/>
-        <source>Segundos que se espera tras arrancar esta máquina. Vacío = sin espera.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="478"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="481"/>
-        <source>Proteger contra borrado</source>
+        <source>Número de orden con que arranca respecto a otras máquinas. Vacío = sin orden.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../interfaz/vistas/formulario_vm.py" line="479"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="483"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="1806"/>
+        <source>Espera (s)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="481"/>
+        <source>Segundos que se espera tras arrancar esta máquina. Vacío = sin espera.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="485"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="488"/>
+        <source>Proteger contra borrado</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="486"/>
         <source>Proxmox no dejará eliminar la máquina hasta que quites la protección.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="590"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="597"/>
         <source>Firmware</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="592"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="599"/>
         <source>SeaBIOS (clásico)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="593"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="600"/>
         <source>UEFI (OVMF)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="594"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="601"/>
         <source>Tipo de arranque</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="597"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="604"/>
         <source>Almacenamiento de UEFI</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="605"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="606"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="612"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="613"/>
         <source>TPM 2.0</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="608"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="609"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="615"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="616"/>
         <source>Agente de QEMU</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="622"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="629"/>
         <source>Cómputo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="627"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="634"/>
         <source>Sockets</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="630"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="1740"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="637"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="1792"/>
         <source>Núcleos por socket</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="635"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="642"/>
         <source>Tipo de CPU</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="642"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="1741"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="650"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="1793"/>
         <source>Memoria (GiB)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="644"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="652"/>
         <source>Predeterminado de Proxmox</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="645"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="653"/>
         <source>Activado</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="646"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="654"/>
         <source>Desactivado</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="647"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="655"/>
         <source>Ballooning</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="651"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="1743"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="659"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="1795"/>
         <source>Memoria mínima (GiB)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="684"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="696"/>
         <source>Discos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="685"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="697"/>
         <source>Sin disco</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="691"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="703"/>
         <source>Controlador SCSI</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="706"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="718"/>
         <source>Red</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="927"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="939"/>
         <source>El almacenamiento de UEFI «{recurso}» no existe en el nodo «{nodo}». Elige otro.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="1611"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="1663"/>
         <source>Ninguno</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="1688"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="1740"/>
         <source>El servidor no tiene el pool «{pool}».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="1746"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="1798"/>
         <source>Tamaño del disco {n}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="1750"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="1802"/>
         <source>VLAN de {n}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="1760"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="1812"/>
         <source>MTU de {n}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="1762"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="1814"/>
         <source>Límite de {n}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="1842"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="1894"/>
         <source>Nodo elegido: {nodo} ({motivo})</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="912"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="1884"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="924"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="1936"/>
         <source>El almacenamiento «{recurso}» no existe en el nodo «{nodo}». Elige otro.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="270"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="277"/>
         <source>Origen del sistema</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="274"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="281"/>
         <source>El hardware, los discos y la red se copian de la plantilla. Arriba eliges solo lo que quieres cambiar.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="281"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="288"/>
         <source>El primer disco de la máquina será la copia del disco que elegiste.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="919"/>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="1891"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="931"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="1943"/>
         <source>La red «{recurso}» no existe en el nodo «{nodo}». Elige otra.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="1981"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="2033"/>
         <source>Automático (el del primer disco)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="2014"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="2066"/>
         <source>Este servidor no tiene almacenamiento para discos de máquinas virtuales</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/formulario_vm.py" line="2172"/>
+        <location filename="../../interfaz/vistas/formulario_vm.py" line="2225"/>
         <source>{n} procesadores virtuales en total</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7351,72 +7364,72 @@
 <context>
     <name>SeccionHardwareCluster</name>
     <message>
-        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="91"/>
+        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="98"/>
         <source>Tarjeta PCI del clúster</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="93"/>
+        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="100"/>
         <source>USB del clúster</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="97"/>
+        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="104"/>
         <source>Es una tarjeta PCIe</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="100"/>
+        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="107"/>
         <source>Es la gráfica principal</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="103"/>
+        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="110"/>
         <source>Mostrar la ROM</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="107"/>
+        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="114"/>
         <source>Mantener el controlador del servidor</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="111"/>
+        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="118"/>
         <source>USB 3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="135"/>
+        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="142"/>
         <source>Quitar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="165"/>
+        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="172"/>
         <source>Elige un mapeo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="217"/>
+        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="224"/>
         <source>Hardware del clúster</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="237"/>
+        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="247"/>
         <source>Dar a la máquina tarjetas PCI o USB del clúster</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="255"/>
+        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="265"/>
         <source>Añadir tarjeta PCI</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="258"/>
+        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="268"/>
         <source>Añadir dispositivo USB</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="261"/>
+        <location filename="../../interfaz/vistas/seccion_hardware_cluster.py" line="271"/>
         <source>Releer</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13805,953 +13818,983 @@ Cuando termine, la máquina se convertirá en plantilla. Esto NO se puede deshac
 <context>
     <name>TextosD</name>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="52"/>
+        <location filename="../../interfaz/textos_d.py" line="57"/>
         <source>ese servidor</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="54"/>
+        <location filename="../../interfaz/textos_d.py" line="59"/>
         <source>ese elemento</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="55"/>
+        <location filename="../../interfaz/textos_d.py" line="60"/>
         <source>un dato</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="74"/>
+        <location filename="../../interfaz/textos_d.py" line="79"/>
         <source>ARM64</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="76"/>
+        <location filename="../../interfaz/textos_d.py" line="81"/>
         <source>x86 (Intel o AMD)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="77"/>
+        <location filename="../../interfaz/textos_d.py" line="82"/>
         <source>no detectada</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="82"/>
+        <location filename="../../interfaz/textos_d.py" line="87"/>
         <source>experimental, sin probar en un servidor arm64</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="87"/>
+        <location filename="../../interfaz/textos_d.py" line="92"/>
         <source>ARM64: experimental, sin probar en un servidor arm64</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="94"/>
+        <location filename="../../interfaz/textos_d.py" line="99"/>
         <source>{nodo} (ARM64, experimental)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="106"/>
+        <location filename="../../interfaz/textos_d.py" line="111"/>
         <source>Elegida por ti: {arquitectura}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="110"/>
+        <location filename="../../interfaz/textos_d.py" line="115"/>
         <source>No pude saber el tipo de procesador del servidor; lo trato como x86. Si es ARM64, elígelo aquí.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="116"/>
+        <location filename="../../interfaz/textos_d.py" line="121"/>
         <source>lo dice el clúster</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="118"/>
+        <location filename="../../interfaz/textos_d.py" line="123"/>
         <source>por el sistema del servidor</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="119"/>
+        <location filename="../../interfaz/textos_d.py" line="124"/>
         <source>por la versión del sistema</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="120"/>
+        <location filename="../../interfaz/textos_d.py" line="125"/>
         <source>por sus modelos de CPU</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="123"/>
+        <location filename="../../interfaz/textos_d.py" line="128"/>
         <source>Detectada: {arquitectura} ({por}).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="126"/>
+        <location filename="../../interfaz/textos_d.py" line="131"/>
         <source>Detectada: {arquitectura}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="135"/>
-        <location filename="../../interfaz/textos_d.py" line="1481"/>
+        <location filename="../../interfaz/textos_d.py" line="140"/>
+        <location filename="../../interfaz/textos_d.py" line="1606"/>
         <source>tipo de arranque</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="137"/>
-        <location filename="../../interfaz/textos_d.py" line="1485"/>
+        <location filename="../../interfaz/textos_d.py" line="142"/>
+        <location filename="../../interfaz/textos_d.py" line="1610"/>
         <source>tipo de CPU</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="139"/>
+        <location filename="../../interfaz/textos_d.py" line="144"/>
         <source>conexión del disco {n}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="143"/>
+        <location filename="../../interfaz/textos_d.py" line="148"/>
         <source>tarjeta de red {n}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="148"/>
+        <location filename="../../interfaz/textos_d.py" line="153"/>
         <source>{campo}: {antes} → {despues}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="164"/>
-        <location filename="../../interfaz/textos_d.py" line="302"/>
+        <location filename="../../interfaz/textos_d.py" line="169"/>
+        <location filename="../../interfaz/textos_d.py" line="307"/>
         <source>Cambié estos valores porque el servidor es ARM64: {lista}. Revisa que te sirvan.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="183"/>
+        <location filename="../../interfaz/textos_d.py" line="188"/>
         <source>Migrado</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="185"/>
+        <location filename="../../interfaz/textos_d.py" line="190"/>
         <source>Aproximado</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="187"/>
+        <location filename="../../interfaz/textos_d.py" line="192"/>
         <source>No se migra</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="189"/>
+        <location filename="../../interfaz/textos_d.py" line="194"/>
         <source>Bloquea</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="247"/>
+        <location filename="../../interfaz/textos_d.py" line="252"/>
         <source>Este servidor usa Proxmox {version}. ProxLaunch necesita la versión 8.4 o posterior. Actualiza el servidor (las versiones 8.0 a 8.3 ya no se admiten) y vuelve a conectar.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="256"/>
+        <location filename="../../interfaz/textos_d.py" line="261"/>
         <source>La rama 8 de Proxmox ya no recibe actualizaciones de seguridad desde agosto de 2026. ProxLaunch sigue funcionando con la 8.4, pero conviene actualizar a la versión 9.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="264"/>
-        <location filename="../../interfaz/textos_d.py" line="827"/>
+        <location filename="../../interfaz/textos_d.py" line="269"/>
+        <location filename="../../interfaz/textos_d.py" line="832"/>
         <source>La versión forzada {version} ya no se admite; uso «Detectar» en su lugar.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="272"/>
+        <location filename="../../interfaz/textos_d.py" line="277"/>
         <source>No pude saber si el servidor {nodo} es x86 o ARM (falta el permiso «Sys.Audit»). Lo trato como x86. Si es ARM64, indícalo en Opciones avanzadas.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="281"/>
+        <location filename="../../interfaz/textos_d.py" line="286"/>
         <source>El servidor {nodo} es ARM64. Esto es experimental: ProxLaunch aún no se ha probado en un servidor ARM64 y la máquina podría no arrancar. Si pasa, mira la consola en Proxmox.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="291"/>
+        <location filename="../../interfaz/textos_d.py" line="296"/>
         <source>Un lote no puede mezclar servidores x86 y ARM64 ({nodos_x86} es x86; {nodos_arm} es ARM64). Crea un lote para cada tipo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="223"/>
+        <location filename="../../interfaz/textos_d.py" line="228"/>
         <source>La plantilla «{plantilla}» es de un servidor {arq_origen} y no se puede clonar en {nodo} ({arq_destino}). Elige un servidor del mismo tipo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="312"/>
+        <location filename="../../interfaz/textos_d.py" line="317"/>
         <source>«{opcion}» no existe en servidores ARM64 ({motivo}). Elige {alternativa}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="337"/>
+        <location filename="../../interfaz/textos_d.py" line="342"/>
         <source>El archivo es demasiado grande para ser la descripción de una máquina ({tamano}). El límite es de 4 MiB. ¿Es el archivo correcto?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="346"/>
+        <location filename="../../interfaz/textos_d.py" line="351"/>
         <source>El archivo contiene instrucciones que ProxLaunch no acepta por seguridad (DOCTYPE o ENTITY). Un XML normal de libvirt no las trae; vuelve a generarlo con «virsh dumpxml».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="354"/>
+        <location filename="../../interfaz/textos_d.py" line="359"/>
         <source>No pude leer el archivo como la descripción de una máquina de libvirt ({motivo}). Genera uno nuevo con «virsh dumpxml --inactive nombre &gt; maquina.xml».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="364"/>
+        <location filename="../../interfaz/textos_d.py" line="369"/>
         <source>Esta máquina no es de tipo KVM ({tipo}); ProxLaunch solo sabe traer máquinas KVM.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="371"/>
+        <location filename="../../interfaz/textos_d.py" line="376"/>
         <source>Esta máquina usaba emulación completa (sin KVM). En Proxmox se creará con KVM y puede comportarse distinto.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="378"/>
+        <location filename="../../interfaz/textos_d.py" line="383"/>
         <source>La máquina es {arq_xml} pero el servidor {nodo} es {arq_nodo}. Elige un servidor del mismo tipo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="391"/>
+        <location filename="../../interfaz/textos_d.py" line="396"/>
         <source>El disco «{disco}» depende de otro archivo (backing file) y Proxmox no lo admite. Aplánalo antes con: qemu-img convert -O qcow2 origen.qcow2 plano.qcow2 (sin la opción -B).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="401"/>
+        <location filename="../../interfaz/textos_d.py" line="406"/>
         <source>libvirt indica que el disco «{disco}» puede depender de otra imagen. Asegúrate de usar una imagen aplanada.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="410"/>
+        <location filename="../../interfaz/textos_d.py" line="415"/>
         <source>No puedo comprobar si «{archivo}» depende de otra imagen. Si Proxmox la rechaza, aplánala con: qemu-img convert -O qcow2 origen.qcow2 plano.qcow2.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="419"/>
+        <location filename="../../interfaz/textos_d.py" line="424"/>
         <source>«{archivo}» tiene {n} fotos (snapshots) internas. Solo se copia el estado actual; las fotos se pierden.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="428"/>
+        <location filename="../../interfaz/textos_d.py" line="433"/>
         <source>Elige la imagen del disco «{disco}» (o márcalo «Crear vacío» o «No migrar»). El disco del sistema no se puede omitir.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="437"/>
+        <location filename="../../interfaz/textos_d.py" line="442"/>
         <source>Los discos necesitan {necesario} y en «{storage}» quedan {libre}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="453"/>
+        <location filename="../../interfaz/textos_d.py" line="458"/>
         <source>El disco «{disco}» es de tipo {tipo}; ProxLaunch solo sabe traer discos que sean archivos. Copia su contenido a un archivo y elige ese.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="465"/>
+        <location filename="../../interfaz/textos_d.py" line="470"/>
         <source>La memoria de arranque (NVRAM) no se traslada. Si la máquina no arranca, entra al menú UEFI (Esc al arrancar) y añade la entrada de arranque, por ejemplo \EFI\ubuntu\shimx64.efi.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="472"/>
+        <location filename="../../interfaz/textos_d.py" line="477"/>
         <source>El TPM se crea nuevo (v2.0); su contenido no se traslada (BitLocker y claves guardadas se pierden).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="478"/>
+        <location filename="../../interfaz/textos_d.py" line="483"/>
         <source>Apaga la máquina original antes de encender la nueva: dos máquinas con la misma MAC en la misma red se estorban.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="485"/>
+        <location filename="../../interfaz/textos_d.py" line="490"/>
         <source>No puedes conservar la MAC si creas {n} copias (se repetiría). Crea una sola o usa una MAC nueva.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="503"/>
+        <location filename="../../interfaz/textos_d.py" line="508"/>
         <source>La MAC «{mac}» no es válida (usa el formato 52:54:00:ab:cd:ef y que el primer byte sea par).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="523"/>
+        <location filename="../../interfaz/textos_d.py" line="528"/>
         <source>«{modelo}» no existe en la app; uso «{nuevo}». En Windows necesitas los drivers VirtIO.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="532"/>
+        <location filename="../../interfaz/textos_d.py" line="537"/>
         <source>La CPU «{origen}» no tiene equivalente exacto en Proxmox; uso «{cpu}». Las opciones avanzadas de CPU no se trasladan.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="548"/>
+        <location filename="../../interfaz/textos_d.py" line="553"/>
         <source>No estoy seguro del sistema operativo («{pista}»). Elige el tipo correcto en la lista.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="556"/>
+        <location filename="../../interfaz/textos_d.py" line="561"/>
         <source>Este archivo contiene contraseñas (VNC/SPICE). No las he leído; no compartas el archivo y, si lo subiste a algún sitio, cámbialas.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="572"/>
+        <location filename="../../interfaz/textos_d.py" line="577"/>
         <source>Estos elementos no se trasladan: {lista}. Si necesitas una tarjeta PCI o USB, usa «Hardware del clúster».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="591"/>
+        <location filename="../../interfaz/textos_d.py" line="596"/>
         <source>La tarjeta {n} era la red NAT de libvirt, que Proxmox no tiene. Elige un bridge o una red virtual del servidor.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="630"/>
+        <location filename="../../interfaz/textos_d.py" line="635"/>
         <source>La tarjeta {n} usaba la red «{origen}» ({tipo}), que Proxmox no tiene. Elige un bridge o una red virtual del servidor.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="645"/>
+        <location filename="../../interfaz/textos_d.py" line="650"/>
         <source>No pude leer los mapeos de {tipo}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="649"/>
+        <location filename="../../interfaz/textos_d.py" line="654"/>
         <source>No hay mapeos que puedas usar (o no pude leerlos). Pide al administrador que cree un mapeo y te dé el permiso «Mapping.Use» sobre él.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="656"/>
+        <location filename="../../interfaz/textos_d.py" line="661"/>
         <source>El mapeo «{mapeo}» ya no existe en este servidor. Elige otro.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="663"/>
+        <location filename="../../interfaz/textos_d.py" line="668"/>
         <source>El mapeo «{mapeo}» no tiene dispositivo en {nodos}. Quita esos servidores del lote o elige otro mapeo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="672"/>
+        <location filename="../../interfaz/textos_d.py" line="677"/>
         <source>Proxmox dice que el mapeo «{mapeo}» no es válido en {nodo}: {mensaje}. Avisa al administrador.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="680"/>
+        <location filename="../../interfaz/textos_d.py" line="685"/>
         <source>La tarjeta PCIe necesita el tipo de máquina «q35»; lo pongo yo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="685"/>
+        <location filename="../../interfaz/textos_d.py" line="690"/>
         <source>Para usar la tarjeta como gráfica principal, marca también «Es una tarjeta PCIe».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="690"/>
+        <location filename="../../interfaz/textos_d.py" line="695"/>
         <source>Con una gráfica principal propia, la consola de Proxmox no mostrará pantalla (pongo «sin pantalla virtual»).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="697"/>
+        <location filename="../../interfaz/textos_d.py" line="702"/>
         <source>Solo podrán arrancar {k} de las {n} máquinas de {nodo} a la vez con el mapeo «{mapeo}»: cada dispositivo lo usa una sola máquina encendida.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="705"/>
+        <location filename="../../interfaz/textos_d.py" line="710"/>
         <source>Con hardware asignado la máquina no se podrá migrar encendida a otro servidor.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="710"/>
+        <location filename="../../interfaz/textos_d.py" line="715"/>
         <source>La plantilla usa dispositivos asignados directamente; solo el administrador puede clonarla. Crea una plantilla con mapeos.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="717"/>
+        <location filename="../../interfaz/textos_d.py" line="722"/>
         <source>La plantilla usa mapeos ({lista}); necesitas «Mapping.Use» en ellos y no podrán arrancar dos copias a la vez con el mismo dispositivo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="1389"/>
-        <source>Una máquina admite como máximo {maximo} dispositivos USB</source>
+        <location filename="../../interfaz/textos_d.py" line="1343"/>
+        <source>Si el token tiene la separación de privilegios activada, hace falta también la segunda orden: {ordenes}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="1393"/>
-        <source>Una máquina admite como máximo {maximo} tarjetas PCI</source>
+        <location filename="../../interfaz/textos_d.py" line="1349"/>
+        <source>Si el token tiene la separación de privilegios activada, hacen falta también las órdenes del token: {ordenes}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1365"/>
+        <source>Para que {usuario} pueda usar el mapeo «{mapeo}», el administrador ejecuta en un servidor de Proxmox: pveum acl modify {ruta} --roles PVEMappingUser --users {usuario}. Para todos los mapeos de este tipo: /mapping/{tipo}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../interfaz/textos_d.py" line="1397"/>
-        <source> (hay {cantidad}).</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1401"/>
-        <source>Una máquina admite como máximo 16 tarjetas PCI y 5 dispositivos USB.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="728"/>
-        <source>«Mantener el controlador del servidor» necesita Proxmox 9.1 o posterior (esta versión es {version}).</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="117"/>
-        <source>lo indica el clúster</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="221"/>
-        <source>otro tipo</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="331"/>
-        <source>tamaño desconocido</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="444"/>
-        <source>Hay {n} discos {bus} y ese tipo admite como máximo {maximo}. Cambia el tipo de algunos discos.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="494"/>
-        <source>La MAC conservada «{mac}» ya la usa la máquina {vmid} del clúster. Si la máquina original sigue encendida habrá un conflicto de red.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="514"/>
-        <source>El tipo de disco «{bus}» no existe en la app; uso «{nuevo}». En Windows necesitas los drivers VirtIO.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="542"/>
-        <source>No estoy seguro del sistema operativo: el archivo no lo indica. Elige el tipo correcto en la lista.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="563"/>
-        <source>La memoria ({memoria}) está fuera de lo que admite ProxLaunch (mínimo 16 MiB, máximo {maximo}).</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="588"/>
-        <source>de red</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="601"/>
-        <source>La tarjeta {n} usaba una conexión directa a la tarjeta física (macvtap), que Proxmox no tiene. Elige un bridge del servidor.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="611"/>
-        <source>La tarjeta {n} usaba Open vSwitch. Elige un bridge de Open vSwitch del servidor para que funcione igual.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="621"/>
-        <source>La tarjeta {n} usaba una red que Proxmox no tiene. Elige un bridge o una red virtual del servidor.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="746"/>
-        <source>La CPU personalizada «{cpu}» no existe en {nodos}. Elige otra o pide al administrador que la cree.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="755"/>
-        <source>No pude leer las CPUs personalizadas del servidor; no puedo asegurar que «{cpu}» exista.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="764"/>
-        <source>Falta el permiso «{privilegio}» en {ruta}.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="768"/>
-        <source>El mapeo «{mapeo}» está dos veces en la misma máquina; quita una.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="776"/>
-        <source>Fila {fila}, columna «{columna}»: {motivo}.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="789"/>
-        <source>el identificador del mapeo no es válido (usa letras, números, «.», «_» y «-», hasta 64 caracteres)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="794"/>
-        <source>una máquina admite como máximo 16 tarjetas PCI</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="797"/>
-        <source>una máquina admite como máximo 5 dispositivos USB</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="800"/>
-        <source>el mismo mapeo aparece dos veces</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="801"/>
-        <source>las tarjetas PCIe no existen en servidores ARM64</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="809"/>
-        <source>valor no válido</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="864"/>
-        <source>el XML está mal formado</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="865"/>
-        <source>no reconozco la codificación del texto</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="868"/>
-        <source>el XML es demasiado grande o está demasiado anidado</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="871"/>
-        <source>no es la descripción de una máquina</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="872"/>
-        <source>el contenido no es válido</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="875"/>
-        <source>el XML está mal formado, cerca de la línea {linea}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="888"/>
-        <source>El mapeo «{mapeo}» no tiene dispositivo en este servidor ({nodo}).</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="892"/>
-        <source>El hardware del servidor cambió y el mapeo «{mapeo}» ya no es válido. Avisa al administrador.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="899"/>
-        <source>La tarjeta PCIe del mapeo «{mapeo}» necesita que la máquina sea de tipo «q35».</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="904"/>
-        <source>La tarjeta PCIe necesita que la máquina sea de tipo «q35».</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="908"/>
-        <source>El servidor no tiene IOMMU activado: no puede pasar tarjetas PCI a las máquinas. El administrador debe activarlo en la BIOS y en el arranque de Proxmox.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="914"/>
-        <source>El dispositivo USB del mapeo «{mapeo}» ya lo usa otra máquina encendida.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="919"/>
-        <source>No se pudo usar el mapeo «{mapeo}».</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="923"/>
-        <source>Proxmox dijo: {mensaje}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="935"/>
-        <source>No tienes permiso para usar la CPU personalizada «{cpu}» (falta «Mapping.Use» en {ruta}). Pide al administrador que te lo dé.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="945"/>
-        <source>No tienes permiso para usar la CPU personalizada «{cpu}» (falta «{privilegio}» en {ruta}). Pide al administrador que te lo dé.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="955"/>
-        <source>Proxmox no aceptó la CPU personalizada «{cpu}». Comprueba que existe en el servidor y que tienes permiso para usarla.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="968"/>
-        <source>No tienes permiso para usar el mapeo «{mapeo}» (falta «{privilegio}» en {ruta}). Pide al administrador que te lo dé.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="987"/>
-        <source>asignar el hardware del clúster</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="994"/>
-        <source>el hardware del clúster</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1006"/>
-        <location filename="../../interfaz/textos_d.py" line="1231"/>
-        <source>Hardware del clúster</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1008"/>
-        <source>CPU personalizada</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1010"/>
-        <source>Conservar la MAC de origen</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1020"/>
-        <source>Un mapeo es un nombre que el administrador le pone a una tarjeta PCI (por ejemplo, una gráfica) o a un dispositivo USB (por ejemplo, una llave de licencias) del servidor, para que puedas dárselo a una máquina sin ser administrador.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1029"/>
-        <source>Abre esta sección para leer los mapeos del clúster.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1035"/>
-        <source>Leyendo los mapeos del clúster…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1041"/>
-        <source>No hay dispositivos USB mapeados que puedas usar.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1044"/>
-        <source>No hay tarjetas PCI mapeadas que puedas usar.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1050"/>
-        <source>Falta el permiso Mapping.Use en {ruta}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1064"/>
-        <source>(en {nodos})</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1067"/>
-        <source>[admite migración en vivo]</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1073"/>
-        <source>{mapeo} (no existe)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1078"/>
-        <source>No disponible en servidores ARM64: allí no existe el tipo de máquina «q35».</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1086"/>
-        <source>Ya tienes {n} dispositivos USB, el máximo de una máquina.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1089"/>
-        <source>Ya tienes {n} tarjetas PCI, el máximo de una máquina.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1100"/>
-        <source>Personalizados del clúster</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1106"/>
-        <source>1 modelo no se muestra por no existir en todos los servidores.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1109"/>
-        <source>{n} modelos no se muestran por no existir en todos los servidores.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1116"/>
-        <source>No pude leer las CPUs personalizadas del servidor; solo se ofrecen los tipos fijos.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1123"/>
-        <source>En servidores ARM64 de esta versión de Proxmox no se pueden listar las CPUs personalizadas.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1139"/>
-        <source>pcie</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1141"/>
-        <source>pantalla principal</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1143"/>
-        <source>sin ROM</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1145"/>
-        <source>conserva el controlador</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1146"/>
-        <source>tarjeta PCI «{mapeo}»</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1152"/>
-        <source>USB «{mapeo}»</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1154"/>
-        <source>USB 3</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1172"/>
-        <source>personalizada «{cpu}»</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1193"/>
-        <source>disco {n}: copia de «{imagen}»</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1199"/>
-        <source>disco {n}: vacío</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1203"/>
-        <source>disco {n}: sin imagen elegida</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1220"/>
-        <source>Servidor</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1225"/>
-        <source>Valores adaptados a ARM64</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1233"/>
-        <source>Tipo de máquina</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1236"/>
-        <source>CPU</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1239"/>
-        <source>MAC conservada</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1242"/>
-        <source>Discos importados</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1267"/>
-        <source>Saber si un servidor es ARM</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1269"/>
-        <source>Usar tarjetas PCI y USB del clúster</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1271"/>
-        <source>Usar modelos de CPU personalizados</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1278"/>
-        <source>saber si un servidor es ARM</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1280"/>
-        <source>usar tarjetas PCI y USB del clúster</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1282"/>
-        <source>usar modelos de CPU personalizados</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1289"/>
-        <source>Sí</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1291"/>
-        <source>No</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1292"/>
-        <source>No lo sé</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1309"/>
-        <source>Para que {usuario} pueda usar el mapeo «{mapeo}», el administrador ejecuta en un servidor de Proxmox: pveum acl modify {ruta} --roles PVEMappingUser --users {usuario}. Para todos los mapeos de este tipo: /mapping/{tipo}; para todos los del clúster: /mapping.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1327"/>
-        <source>Para que {usuario} pueda usar la CPU personalizada «{cpu}», el administrador ejecuta en un servidor de Proxmox: pveum acl modify /mapping/cpu/{simple} --roles PVEMappingUser --users {usuario}.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1333"/>
-        <source>Para que {usuario} pueda usar CPUs personalizadas, necesita el permiso «Sys.Audit» en /nodes (por ejemplo, el rol PVEAuditor en /).</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1345"/>
-        <source>No se pudieron comprobar tus permisos. Puedes intentarlo; si falta alguno, ProxLaunch te dirá cuál.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1351"/>
-        <source>Falta el permiso Sys.Audit en «/nodes»: no puedo saber si un servidor es ARM64 y lo trato como x86. Si es ARM64, indícalo en Opciones avanzadas.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1357"/>
-        <source>Falta el permiso Mapping.Use en los mapeos. Para un mapeo PCI el administrador ejecuta: pveum acl modify /mapping/pci/&lt;mapeo&gt; --roles PVEMappingUser --users &lt;usuario&gt;; para uno USB, /mapping/usb/&lt;mapeo&gt;; para todos los del clúster, /mapping.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1366"/>
-        <source>Falta el permiso Mapping.Use en «/mapping/cpu». Para usar la CPU personalizada &lt;modelo&gt;, el administrador ejecuta: pveum acl modify /mapping/cpu/&lt;modelo&gt; --roles PVEMappingUser --users &lt;usuario&gt;.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1372"/>
-        <source>Falta el permiso {privilegio} en «{ruta}». Para listar y usar las CPUs personalizadas el usuario necesita «Sys.Audit» en /nodes (por ejemplo, el rol PVEAuditor en /) y «VM.Config.CPU» en /vms.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1409"/>
-        <source>allí solo se arranca con UEFI</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1410"/>
-        <source>ese procesador es solo de servidores x86</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1411"/>
-        <source>esa tarjeta de red no existe en ARM64</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1412"/>
-        <source>no existe el tipo de máquina «q35»</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1415"/>
-        <source>quitar la opción PCIe del dispositivo</source>
+        <source>Para que {usuario} pueda usar CPUs personalizadas, necesita el permiso «VM.Config.CPU» en /vms (por ejemplo, el rol PVEVMAdmin en /vms).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../interfaz/textos_d.py" line="1429"/>
-        <source>El archivo no dice si la máquina es x86 o ARM; supongo que es x86. Si no lo es, elige un servidor ARM64 y revisa el resultado.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1440"/>
-        <source>La máquina es de 32 bits (i686). Se crea como x86 de 64 bits, que también ejecuta sistemas de 32 bits; revisa que arranque.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../interfaz/textos_d.py" line="1451"/>
-        <source>El archivo trae elementos que ProxLaunch no conoce y no se trasladan: {lista}. Revisa que la máquina no los necesite.</source>
+        <source>Para que {usuario} pueda usar los mapeos del clúster, el administrador ejecuta en un servidor de Proxmox: pveum acl modify /mapping/pci --roles PVEMappingUser --users {usuario}; y pveum acl modify /mapping/usb --roles PVEMappingUser --users {usuario}. Para dar solo uno: /mapping/pci/&lt;mapeo&gt; o /mapping/usb/&lt;mapeo&gt;.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../interfaz/textos_d.py" line="1482"/>
+        <source>Falta el permiso Mapping.Use en los mapeos. Para un mapeo PCI el administrador ejecuta: pveum acl modify /mapping/pci/&lt;mapeo&gt; --roles PVEMappingUser --users &lt;usuario&gt;; para uno USB, /mapping/usb/&lt;mapeo&gt;; para todos los de un tipo, /mapping/pci o /mapping/usb.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1514"/>
+        <source>Una máquina admite como máximo {maximo} dispositivos USB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1518"/>
+        <source>Una máquina admite como máximo {maximo} tarjetas PCI</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1522"/>
+        <source> (hay {cantidad}).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1526"/>
+        <source>Una máquina admite como máximo 16 tarjetas PCI y 5 dispositivos USB.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="733"/>
+        <source>«Mantener el controlador del servidor» necesita Proxmox 9.1 o posterior (esta versión es {version}).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="122"/>
+        <source>lo indica el clúster</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="226"/>
+        <source>otro tipo</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="336"/>
+        <source>tamaño desconocido</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="449"/>
+        <source>Hay {n} discos {bus} y ese tipo admite como máximo {maximo}. Cambia el tipo de algunos discos.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="499"/>
+        <source>La MAC conservada «{mac}» ya la usa la máquina {vmid} del clúster. Si la máquina original sigue encendida habrá un conflicto de red.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="519"/>
+        <source>El tipo de disco «{bus}» no existe en la app; uso «{nuevo}». En Windows necesitas los drivers VirtIO.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="547"/>
+        <source>No estoy seguro del sistema operativo: el archivo no lo indica. Elige el tipo correcto en la lista.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="568"/>
+        <source>La memoria ({memoria}) está fuera de lo que admite ProxLaunch (mínimo 16 MiB, máximo {maximo}).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="593"/>
+        <source>de red</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="606"/>
+        <source>La tarjeta {n} usaba una conexión directa a la tarjeta física (macvtap), que Proxmox no tiene. Elige un bridge del servidor.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="616"/>
+        <source>La tarjeta {n} usaba Open vSwitch. Elige un bridge de Open vSwitch del servidor para que funcione igual.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="626"/>
+        <source>La tarjeta {n} usaba una red que Proxmox no tiene. Elige un bridge o una red virtual del servidor.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="751"/>
+        <source>La CPU personalizada «{cpu}» no existe en {nodos}. Elige otra o pide al administrador que la cree.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="760"/>
+        <source>No pude leer las CPUs personalizadas del servidor; no puedo asegurar que «{cpu}» exista.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="769"/>
+        <source>Falta el permiso «{privilegio}» en {ruta}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="773"/>
+        <source>El mapeo «{mapeo}» está dos veces en la misma máquina; quita una.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="781"/>
+        <source>Fila {fila}, columna «{columna}»: {motivo}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="794"/>
+        <source>el identificador del mapeo no es válido (usa letras, números, «.», «_» y «-», hasta 64 caracteres)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="799"/>
+        <source>una máquina admite como máximo 16 tarjetas PCI</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="802"/>
+        <source>una máquina admite como máximo 5 dispositivos USB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="805"/>
+        <source>el mismo mapeo aparece dos veces</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="806"/>
+        <source>las tarjetas PCIe no existen en servidores ARM64</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="814"/>
+        <source>valor no válido</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="869"/>
+        <source>el XML está mal formado</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="870"/>
+        <source>no reconozco la codificación del texto</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="873"/>
+        <source>el XML es demasiado grande o está demasiado anidado</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="876"/>
+        <source>no es la descripción de una máquina</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="877"/>
+        <source>el contenido no es válido</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="880"/>
+        <source>el XML está mal formado, cerca de la línea {linea}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="893"/>
+        <source>El mapeo «{mapeo}» no tiene dispositivo en este servidor ({nodo}).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="897"/>
+        <source>El hardware del servidor cambió y el mapeo «{mapeo}» ya no es válido. Avisa al administrador.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="904"/>
+        <source>La tarjeta PCIe del mapeo «{mapeo}» necesita que la máquina sea de tipo «q35».</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="909"/>
+        <source>La tarjeta PCIe necesita que la máquina sea de tipo «q35».</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="913"/>
+        <source>El servidor no tiene IOMMU activado: no puede pasar tarjetas PCI a las máquinas. El administrador debe activarlo en la BIOS y en el arranque de Proxmox.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="919"/>
+        <source>El dispositivo USB del mapeo «{mapeo}» ya lo usa otra máquina encendida.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="924"/>
+        <source>No se pudo usar el mapeo «{mapeo}».</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="928"/>
+        <source>Proxmox dijo: {mensaje}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="940"/>
+        <source>No tienes permiso para usar la CPU personalizada «{cpu}» (falta «Mapping.Use» en {ruta}). Pide al administrador que te lo dé.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="950"/>
+        <source>No tienes permiso para usar la CPU personalizada «{cpu}» (falta «{privilegio}» en {ruta}). Pide al administrador que te lo dé.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="960"/>
+        <source>Proxmox no aceptó la CPU personalizada «{cpu}». Comprueba que existe en el servidor y que tienes permiso para usarla.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="973"/>
+        <source>No tienes permiso para usar el mapeo «{mapeo}» (falta «{privilegio}» en {ruta}). Pide al administrador que te lo dé.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="992"/>
+        <source>asignar el hardware del clúster</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="999"/>
+        <source>el hardware del clúster</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1011"/>
+        <location filename="../../interfaz/textos_d.py" line="1236"/>
+        <source>Hardware del clúster</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1013"/>
+        <source>CPU personalizada</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1015"/>
+        <source>Conservar la MAC de origen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1025"/>
+        <source>Un mapeo es un nombre que el administrador le pone a una tarjeta PCI (por ejemplo, una gráfica) o a un dispositivo USB (por ejemplo, una llave de licencias) del servidor, para que puedas dárselo a una máquina sin ser administrador.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1034"/>
+        <source>Abre esta sección para leer los mapeos del clúster.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1040"/>
+        <source>Leyendo los mapeos del clúster…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1046"/>
+        <source>No hay dispositivos USB mapeados que puedas usar.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1049"/>
+        <source>No hay tarjetas PCI mapeadas que puedas usar.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1055"/>
+        <source>Falta el permiso Mapping.Use en {ruta}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1069"/>
+        <source>(en {nodos})</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1072"/>
+        <source>[admite migración en vivo]</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1078"/>
+        <source>{mapeo} (no existe)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1083"/>
+        <source>No disponible en servidores ARM64: allí no existe el tipo de máquina «q35».</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1091"/>
+        <source>Ya tienes {n} dispositivos USB, el máximo de una máquina.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1094"/>
+        <source>Ya tienes {n} tarjetas PCI, el máximo de una máquina.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1105"/>
+        <source>Personalizados del clúster</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1111"/>
+        <source>1 modelo no se muestra por no existir en todos los servidores.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1114"/>
+        <source>{n} modelos no se muestran por no existir en todos los servidores.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1121"/>
+        <source>No pude leer las CPUs personalizadas del servidor; solo se ofrecen los tipos fijos.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1128"/>
+        <source>En servidores ARM64 de esta versión de Proxmox no se pueden listar las CPUs personalizadas.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1144"/>
+        <source>pcie</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1146"/>
+        <source>pantalla principal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1148"/>
+        <source>sin ROM</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1150"/>
+        <source>conserva el controlador</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1151"/>
+        <source>tarjeta PCI «{mapeo}»</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1157"/>
+        <source>USB «{mapeo}»</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1159"/>
+        <source>USB 3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1177"/>
+        <source>personalizada «{cpu}»</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1198"/>
+        <source>disco {n}: copia de «{imagen}»</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1204"/>
+        <source>disco {n}: vacío</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1208"/>
+        <source>disco {n}: sin imagen elegida</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1225"/>
+        <source>Servidor</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1230"/>
+        <source>Valores adaptados a ARM64</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1238"/>
+        <source>Tipo de máquina</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1241"/>
+        <source>CPU</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1244"/>
+        <source>MAC conservada</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1247"/>
+        <source>Discos importados</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1272"/>
+        <source>Saber si un servidor es ARM</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1274"/>
+        <source>Usar tarjetas PCI y USB del clúster</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1276"/>
+        <source>Usar modelos de CPU personalizados</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1283"/>
+        <source>saber si un servidor es ARM</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1285"/>
+        <source>usar tarjetas PCI y USB del clúster</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1287"/>
+        <source>usar modelos de CPU personalizados</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1294"/>
+        <source>Sí</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1296"/>
+        <source>No</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1297"/>
+        <source>No lo sé</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1389"/>
+        <source>Para que {usuario} pueda usar la CPU personalizada «{cpu}», el administrador ejecuta en un servidor de Proxmox: pveum acl modify /mapping/cpu/{simple} --roles PVEMappingUser --users {usuario}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1402"/>
+        <source>Para que {usuario} pueda usar CPUs personalizadas, necesita el permiso «Sys.Audit» en /nodes (por ejemplo, el rol PVEAuditor en /).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1445"/>
+        <source>Para que {usuario} pueda usar las CPUs personalizadas, el administrador ejecuta en un servidor de Proxmox: pveum acl modify /mapping/cpu --roles PVEMappingUser --users {usuario}. Para dar solo un modelo: /mapping/cpu/&lt;modelo&gt;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1460"/>
+        <source>Hay más mapeos sin permiso ({n}); «Copiar las órdenes» las incluye todas.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1470"/>
+        <source>No se pudieron comprobar tus permisos. Puedes intentarlo; si falta alguno, ProxLaunch te dirá cuál.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1476"/>
+        <source>Falta el permiso Sys.Audit en «/nodes»: no puedo saber si un servidor es ARM64 y lo trato como x86. Si es ARM64, indícalo en Opciones avanzadas.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1491"/>
+        <source>Falta el permiso Mapping.Use en «/mapping/cpu». Para usar la CPU personalizada &lt;modelo&gt;, el administrador ejecuta: pveum acl modify /mapping/cpu/&lt;modelo&gt; --roles PVEMappingUser --users &lt;usuario&gt;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1497"/>
+        <source>Falta el permiso {privilegio} en «{ruta}». Para listar y usar las CPUs personalizadas el usuario necesita «Sys.Audit» en /nodes (por ejemplo, el rol PVEAuditor en /) y «VM.Config.CPU» en /vms.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1534"/>
+        <source>allí solo se arranca con UEFI</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1535"/>
+        <source>ese procesador es solo de servidores x86</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1536"/>
+        <source>esa tarjeta de red no existe en ARM64</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1537"/>
+        <source>no existe el tipo de máquina «q35»</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1540"/>
+        <source>quitar la opción PCIe del dispositivo</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1554"/>
+        <source>El archivo no dice si la máquina es x86 o ARM; supongo que es x86. Si no lo es, elige un servidor ARM64 y revisa el resultado.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1565"/>
+        <source>La máquina es de 32 bits (i686). Se crea como x86 de 64 bits, que también ejecuta sistemas de 32 bits; revisa que arranque.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1576"/>
+        <source>El archivo trae elementos que ProxLaunch no conoce y no se trasladan: {lista}. Revisa que la máquina no los necesite.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../interfaz/textos_d.py" line="1607"/>
         <source>conexión del disco</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="1483"/>
-        <location filename="../../interfaz/textos_d.py" line="1484"/>
+        <location filename="../../interfaz/textos_d.py" line="1608"/>
+        <location filename="../../interfaz/textos_d.py" line="1609"/>
         <source>tarjeta de red</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="1493"/>
+        <location filename="../../interfaz/textos_d.py" line="1618"/>
         <source>La plantilla ya usa todas las ranuras PCI o USB que admite una máquina; quita alguna del hardware del clúster o elige otra plantilla.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="1499"/>
+        <location filename="../../interfaz/textos_d.py" line="1624"/>
         <source>Uno de los mapeos elegidos ya no es válido; revisa el hardware del clúster y reintenta.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="1611"/>
+        <location filename="../../interfaz/textos_d.py" line="1736"/>
         <source>Este disco tiene fotos (snapshots) internas. Solo se copia el estado actual; las fotos se pierden.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="1620"/>
+        <location filename="../../interfaz/textos_d.py" line="1745"/>
         <source>Este disco depende de otro archivo (backing file) y Proxmox no lo admite. Aplánalo antes con: qemu-img convert -O qcow2 origen.qcow2 plano.qcow2 (sin la opción -B).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/textos_d.py" line="1630"/>
+        <location filename="../../interfaz/textos_d.py" line="1755"/>
         <source>No pude comprobar si el mapeo «{mapeo}» es válido en {nodo}. Lo intentaré igualmente al crear la máquina.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15949,67 +15992,67 @@ Cuando termine, la máquina se convertirá en plantilla. Esto NO se puede deshac
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="1802"/>
+        <location filename="../../interfaz/ventana_principal.py" line="1804"/>
         <source>El servidor no permite poner etiquetas a las máquinas. Puedes crearla sin etiquetas; después, «Deshacer» solo podrá eliminarla si el nombre coincide.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="1850"/>
+        <location filename="../../interfaz/ventana_principal.py" line="1852"/>
         <source>Etiquetas desactivadas. Pulsa «Crear» para crear la máquina sin ellas.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="1865"/>
+        <location filename="../../interfaz/ventana_principal.py" line="1867"/>
         <source>Todavía no sabemos si se creó</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="1867"/>
+        <location filename="../../interfaz/ventana_principal.py" line="1869"/>
         <source>No hemos podido confirmar si la máquina se creó. Si vuelves al formulario y la creas otra vez, podrías duplicarla. ¿Volver de todos modos?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="1911"/>
+        <location filename="../../interfaz/ventana_principal.py" line="1913"/>
         <source>Comprobando si la máquina existe...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="1927"/>
+        <location filename="../../interfaz/ventana_principal.py" line="1929"/>
         <source>Comprobando la tarea...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="1929"/>
+        <location filename="../../interfaz/ventana_principal.py" line="1931"/>
         <source>Esperando a que termine la tarea...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="1970"/>
+        <location filename="../../interfaz/ventana_principal.py" line="1972"/>
         <source>La máquina sí se creó. Verifica en Proxmox que quedó como esperabas.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="1979"/>
+        <location filename="../../interfaz/ventana_principal.py" line="1981"/>
         <source>No se creó; puedes intentarlo de nuevo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="1988"/>
+        <location filename="../../interfaz/ventana_principal.py" line="1990"/>
         <source>No se pudo comprobar si la máquina existe. Revisa la conexión e inténtalo de nuevo antes de volver a crearla.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="2035"/>
+        <location filename="../../interfaz/ventana_principal.py" line="2037"/>
         <source>El último lote se cerró sin terminar. Informe: {ruta}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="2357"/>
+        <location filename="../../interfaz/ventana_principal.py" line="2359"/>
         <source>Confirmar el envío</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../../interfaz/ventana_principal.py" line="2358"/>
+        <location filename="../../interfaz/ventana_principal.py" line="2360"/>
         <source>Se enviarán %n máquinas a Proxmox. ¿Continuar?</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -16017,117 +16060,117 @@ Cuando termine, la máquina se convertirá en plantilla. Esto NO se puede deshac
         </translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="2364"/>
+        <location filename="../../interfaz/ventana_principal.py" line="2366"/>
         <source>Crear las máquinas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="2365"/>
-        <location filename="../../interfaz/ventana_principal.py" line="2571"/>
-        <location filename="../../interfaz/ventana_principal.py" line="4092"/>
-        <location filename="../../interfaz/ventana_principal.py" line="4196"/>
-        <location filename="../../interfaz/ventana_principal.py" line="4270"/>
+        <location filename="../../interfaz/ventana_principal.py" line="2367"/>
+        <location filename="../../interfaz/ventana_principal.py" line="2573"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4094"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4198"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4272"/>
         <source>Cancelar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="2563"/>
+        <location filename="../../interfaz/ventana_principal.py" line="2565"/>
         <source>Seguir sin etiquetas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="2564"/>
+        <location filename="../../interfaz/ventana_principal.py" line="2566"/>
         <source>Se detendrá este lote y se armará uno nuevo con las máquinas que faltan, sin etiquetas. Después, «Deshacer» solo podrá eliminar las máquinas que ProxLaunch confirme que creó él mismo. Antes de crear nada verás el resumen.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="2570"/>
+        <location filename="../../interfaz/ventana_principal.py" line="2572"/>
         <source>Preparar el lote sin etiquetas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="2581"/>
+        <location filename="../../interfaz/ventana_principal.py" line="2583"/>
         <source>Esperando a que terminen las tareas en curso para continuar…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="2600"/>
-        <location filename="../../interfaz/ventana_principal.py" line="2606"/>
+        <location filename="../../interfaz/ventana_principal.py" line="2602"/>
+        <location filename="../../interfaz/ventana_principal.py" line="2608"/>
         <source>Cancelar el lote</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="2601"/>
+        <location filename="../../interfaz/ventana_principal.py" line="2603"/>
         <source>Las máquinas que ya se enviaron seguirán creándose en Proxmox y se esperará su resultado. Las demás no se enviarán.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="2607"/>
+        <location filename="../../interfaz/ventana_principal.py" line="2609"/>
         <source>Seguir creando</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="2652"/>
+        <location filename="../../interfaz/ventana_principal.py" line="2654"/>
         <source>El lote terminó de forma inesperada: {m}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="2673"/>
+        <location filename="../../interfaz/ventana_principal.py" line="2675"/>
         <source>Reconecta para continuar con las máquinas que faltan.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="2675"/>
+        <location filename="../../interfaz/ventana_principal.py" line="2677"/>
         <source>Reconecta para continuar con el lote.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="2841"/>
+        <location filename="../../interfaz/ventana_principal.py" line="2843"/>
         <source>Reintentando los ajustes pendientes...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="3081"/>
+        <location filename="../../interfaz/ventana_principal.py" line="3083"/>
         <source>Deshacer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="3174"/>
+        <location filename="../../interfaz/ventana_principal.py" line="3176"/>
         <source>Eliminando las máquinas elegidas…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="3326"/>
+        <location filename="../../interfaz/ventana_principal.py" line="3328"/>
         <source>Hay máquinas sin confirmar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="3327"/>
+        <location filename="../../interfaz/ventana_principal.py" line="3329"/>
         <source>No sabemos si algunas máquinas se crearon. Si vuelves y repites el lote, podrías duplicarlas. ¿Volver de todos modos?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="3332"/>
+        <location filename="../../interfaz/ventana_principal.py" line="3334"/>
         <source>Volver de todos modos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="3333"/>
+        <location filename="../../interfaz/ventana_principal.py" line="3335"/>
         <source>Quedarme aquí</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="3407"/>
+        <location filename="../../interfaz/ventana_principal.py" line="3409"/>
         <source>No se pudo leer el archivo de perfiles de máquina (permisos): solo verás los perfiles de fábrica.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="3414"/>
+        <location filename="../../interfaz/ventana_principal.py" line="3416"/>
         <source>El archivo de perfiles de máquina estaba dañado: se guardó una copia y se empezó uno nuevo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../../interfaz/ventana_principal.py" line="3423"/>
+        <location filename="../../interfaz/ventana_principal.py" line="3425"/>
         <source>Se omitieron %n perfiles dañados del archivo de perfiles.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -16135,142 +16178,142 @@ Cuando termine, la máquina se convertirá en plantilla. Esto NO se puede deshac
         </translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="3581"/>
+        <location filename="../../interfaz/ventana_principal.py" line="3583"/>
         <source>Hay una transferencia, un lote o una simulación en curso. Espera a que termine o cancélala.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="3606"/>
+        <location filename="../../interfaz/ventana_principal.py" line="3608"/>
         <source>Plantilla creada. Ya puedes clonarla.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="3630"/>
+        <location filename="../../interfaz/ventana_principal.py" line="3632"/>
         <source>Conéctate a un servidor para traer una máquina de libvirt.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="3745"/>
+        <location filename="../../interfaz/ventana_principal.py" line="3747"/>
         <source>Formulario rellenado desde libvirt. Elige la imagen de cada disco.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="3886"/>
+        <location filename="../../interfaz/ventana_principal.py" line="3888"/>
         <source>La espera de la IP terminó de forma inesperada: {m}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="3951"/>
+        <location filename="../../interfaz/ventana_principal.py" line="3953"/>
         <source>IPs guardadas en «{archivo}»</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4089"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4091"/>
         <source>Cambiar de perfil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4090"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4092"/>
         <source>Se reemplazarán los ajustes de hardware que cambiaste.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4091"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4093"/>
         <source>Reemplazar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4124"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4126"/>
         <source>Perfil «{nombre}» aplicado</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4176"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4178"/>
         <source>Perfil «{nombre}» guardado</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4191"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4193"/>
         <source>Guardar cambios en el perfil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4192"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4194"/>
         <source>Se reemplazará el hardware guardado en el perfil «{nombre}».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4195"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4197"/>
         <source>Guardar cambios</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4210"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4212"/>
         <source>Perfil «{nombre}» actualizado</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4265"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4267"/>
         <source>Cambios sin guardar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4266"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4268"/>
         <source>¿Guardar el lote antes de continuar?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4267"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4269"/>
         <source>Si no lo guardas, se perderán los cambios del lote.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4268"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4270"/>
         <source>Guardar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4269"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4271"/>
         <source>No guardar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4336"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4338"/>
         <source>No se puede guardar el lote: {campos} no es un número. Corrígelo e inténtalo de nuevo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4399"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4401"/>
         <source>Lote guardado en «{archivo}»</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4415"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4417"/>
         <source>Leyendo el lote…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4459"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4461"/>
         <source>Lote «{nombre}» cargado</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4472"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4474"/>
         <source>El lote se guardó con Proxmox {guardada}; este servidor tiene {actual}. Algunas opciones podrían no estar disponibles.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4577"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4579"/>
         <source>Corrige los errores marcados para poder ver el resumen.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4737"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4739"/>
         <source>No se pudieron importar las filas elegidas.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../../interfaz/ventana_principal.py" line="4760"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4762"/>
         <source>Se importaron %n máquinas desde «{archivo}»</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -16278,102 +16321,102 @@ Cuando termine, la máquina se convertirá en plantilla. Esto NO se puede deshac
         </translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4771"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4773"/>
         <source>Plantilla guardada en «{archivo}»</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4789"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4791"/>
         <source>Informe guardado en «{archivo}»</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4809"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4811"/>
         <source>Hay una transferencia en curso</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4810"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4812"/>
         <source>Se está subiendo o descargando un archivo. Si cierras, se cancelará: puede quedar un archivo incompleto en el servidor y ProxLaunch no puede borrarlo.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4815"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4817"/>
         <source>Cancelar la transferencia y cerrar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4873"/>
-        <location filename="../../interfaz/ventana_principal.py" line="4913"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4875"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4915"/>
         <source>Hay un «Deshacer» en curso</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4874"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4876"/>
         <source>Se están eliminando máquinas. Si cierras, ProxLaunch dejará de esperar: las eliminaciones ya enviadas seguirán en Proxmox y el resto no se hará.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4852"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4854"/>
         <source>Hay un lote en curso</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4853"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4855"/>
         <source>Hay un lote en curso ({x} de {n} terminadas). Si cierras, las tareas ya enviadas seguirán en Proxmox, pero ProxLaunch no enviará el resto ni podrá deshacer lo creado.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4859"/>
-        <location filename="../../interfaz/ventana_principal.py" line="4879"/>
-        <location filename="../../interfaz/ventana_principal.py" line="4904"/>
-        <location filename="../../interfaz/ventana_principal.py" line="4920"/>
-        <location filename="../../interfaz/ventana_principal.py" line="4936"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4861"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4881"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4906"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4922"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4938"/>
         <source>Cerrar de todos modos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4816"/>
-        <location filename="../../interfaz/ventana_principal.py" line="4860"/>
-        <location filename="../../interfaz/ventana_principal.py" line="4880"/>
-        <location filename="../../interfaz/ventana_principal.py" line="4905"/>
-        <location filename="../../interfaz/ventana_principal.py" line="4921"/>
-        <location filename="../../interfaz/ventana_principal.py" line="4937"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4818"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4862"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4882"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4907"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4923"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4939"/>
         <source>Seguir en ProxLaunch</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4900"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4902"/>
         <source>Se está esperando la IP de las máquinas</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4914"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4916"/>
         <source>Se están eliminando máquinas desde «Lotes en el servidor». Si cierras, ProxLaunch dejará de esperar: las eliminaciones ya enviadas seguirán en Proxmox y el resto no se hará.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4930"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4932"/>
         <source>Hay una plantilla en creación</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4931"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4933"/>
         <source>El asistente de plantillas está trabajando. Si cierras, ProxLaunch dejará de esperar: lo que ya se envió seguirá en Proxmox y no se borrará nada.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4945"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4947"/>
         <source>Hay una máquina en creación</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4947"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4949"/>
         <source>Se está creando una máquina. Si cierras ProxLaunch, la tarea sigue ejecutándose en el servidor Proxmox, pero ya no verás su resultado. ¿Cerrar de todos modos?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../interfaz/ventana_principal.py" line="4961"/>
+        <location filename="../../interfaz/ventana_principal.py" line="4963"/>
         <source>Cerrando...</source>
         <translation type="unfinished"></translation>
     </message>

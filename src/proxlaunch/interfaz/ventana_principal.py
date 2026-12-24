@@ -1614,6 +1614,8 @@ class VentanaPrincipal(QMainWindow):
         self.formulario.establecer_disponibilidad_d(
             disponibilidad_fase_d(sesion.capacidades, permisos, inv)
         )
+        # Con token lleva ``!nombre`` (nunca el secreto): la orden del token lo necesita.
+        self.formulario.establecer_usuario_conexion(sesion.usuario_efectivo)
 
     def _sincronizar_fase_d(self) -> None:
         """Lo que une el formulario con sus tablas: en ARM64 no existen SATA/IDE ni E1000 y, con

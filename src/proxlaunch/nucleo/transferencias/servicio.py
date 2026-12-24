@@ -9,21 +9,23 @@ se registra o se escribe en el log contiene la URL, la ruta local ni el hash (IN
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import hashlib
 import logging
 import re
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 from proxlaunch.nucleo.api.cliente import ClienteProxmox, MetadatosUrl
-from proxlaunch.nucleo.api.multipart import ParteArchivo
+from proxlaunch.nucleo.api.multipart import ParteArchivo, SubidaCancelada
 from proxlaunch.nucleo.api.traductor_errores import (
     CODIGOS_DE_RED,
     limpiar_detalle,
     traducir_exitstatus,
 )
+from proxlaunch.nucleo.api.transporte import cancelable
 from proxlaunch.nucleo.errores import CodigoError, ErrorProxLaunch
 from proxlaunch.nucleo.modelos.catalogo import Volumen
 from proxlaunch.nucleo.modelos.inventario import Inventario
@@ -64,6 +66,9 @@ from proxlaunch.nucleo.transferencias.url import (
 from proxlaunch.nucleo.validacion import Problema, Severidad
 
 _log = logging.getLogger("proxlaunch.transferencias.servicio")
+
+# Tope para mirar el catálogo tras cancelar (QA-M4-09).
+PLAZO_COMPROBAR_TRAS_CANCELAR_S = 2.0
 
 # Mismo ritmo de sondeo que la creación (CA-20.1); se repite aquí para no depender de ese módulo.
 INTERVALO_SONDEO_S = 1.5
@@ -155,12 +160,13 @@ def _validar_destino(destino: DestinoTransferencia) -> None:
 
 
 def _sin_bytes_por_enviar(
-    seg: _Seguimiento, tipo: TipoTransferencia, tamano: int | None, upid: str | None
+    seg: _Seguimiento, tipo: TipoTransferencia, upid: str | None, cuerpo_completo: bool
 ) -> bool:
     """``True`` si ya no quedan bytes por enviar desde la app: la copia sigue en el servidor.
 
-    Es el caso de una subida con la tarea iniciada o en ``ESPERANDO_SERVIDOR`` /
-    ``VERIFICANDO`` (o con todo el cuerpo ya entregado al socket). Una descarga nunca envía
+    Es el caso de una subida con la tarea iniciada, en ``ESPERANDO_SERVIDOR`` /
+    ``VERIFICANDO`` o con todo el cuerpo enviado, cierre multiparte incluido
+    (``cuerpo_completo``; que el archivo haya salido entero no basta). Una descarga nunca envía
     bytes: solo se considera así si el ``POST download-url`` ya se envió (``upid``).
     """
     if upid is not None:
@@ -169,11 +175,7 @@ def _sin_bytes_por_enviar(
         return False
     if seg.estado in (EstadoTransferencia.ESPERANDO_SERVIDOR, EstadoTransferencia.VERIFICANDO):
         return True
-    return (
-        seg.estado == EstadoTransferencia.TRANSFIRIENDO
-        and tamano is not None
-        and seg.hechos >= tamano
-    )
+    return cuerpo_completo
 
 
 class _Seguimiento:
@@ -536,9 +538,10 @@ class ServicioTransferencias:
     ) -> None:
         """Comprobaciones, aviso de la raíz y nombre libre justo antes del primer byte."""
         self._cancelar_si(cancelado)
-        comp = self.comprobar(
-            destino, tamano, inv, para_subida=True, permitir_reemplazo=permitir_reemplazo
-        )
+        with self._lecturas_cancelables(cancelado):
+            comp = self.comprobar(
+                destino, tamano, inv, para_subida=True, permitir_reemplazo=permitir_reemplazo
+            )
         error = self._error_de_problemas(comp, destino, _VIA_SUBIR.get(destino.contenido.value, ""))
         if error is not None:
             raise error
@@ -550,12 +553,27 @@ class ServicioTransferencias:
             )
         self._cancelar_si(cancelado)
         # CA-O10.2: el nombre puede haber aparecido tras la comprobación anterior.
-        if not permitir_reemplazo and self._volid_existente(destino) is not None:
-            raise ErrorProxLaunch(
-                CodigoError.NOMBRE_YA_EXISTE,
-                {"storage": destino.storage, "nombre": destino.nombre_archivo},
-            )
+        if not permitir_reemplazo:
+            with self._lecturas_cancelables(cancelado):
+                existente = self._volid_existente(destino)
+            if existente is not None:
+                raise ErrorProxLaunch(
+                    CodigoError.NOMBRE_YA_EXISTE,
+                    {"storage": destino.storage, "nombre": destino.nombre_archivo},
+                )
         self._cancelar_si(cancelado)
+
+    @staticmethod
+    @contextlib.contextmanager
+    def _lecturas_cancelables(cancelado: threading.Event) -> Iterator[None]:
+        """Lecturas previas al envío: cancelar mientras se esperan no deja nada en el servidor."""
+        try:
+            with cancelable(cancelado):
+                yield
+        except SubidaCancelada:
+            raise ErrorProxLaunch(
+                CodigoError.TRANSFERENCIA_CANCELADA, {"quedo_archivo": "no"}
+            ) from None
 
     @staticmethod
     def _comprobar_suma(suma: ChecksumTransferencia | None, huella: str) -> None:
@@ -613,7 +631,14 @@ class ServicioTransferencias:
                 )
             raise traducir_exitstatus(texto)
         seg.emitir(EstadoTransferencia.VERIFICANDO, tamano, tamano, forzar=True)
-        verificado = self.verificar(destino, tamano)
+        try:
+            with cancelable(cancelado):
+                verificado = self.verificar(destino, tamano)
+        except SubidaCancelada:
+            sin_esperar = self._resultado(
+                EstadoTransferencia.SIN_ESPERAR, None, None, None, inicio, upid
+            )
+            return self._cerrar(destino, TipoTransferencia.SUBIDA, tamano, sin_esperar)
         final = dataclasses.replace(
             verificado, upid=upid, duracion_s=max(0.0, self._reloj.ahora() - inicio)
         )
@@ -654,22 +679,27 @@ class ServicioTransferencias:
         try:
             seg.emitir(EstadoTransferencia.COMPROBANDO, 0, None, forzar=True)
             self._cancelar_si(dejar_de_esperar)
-            tamano = self._tamano_del_servidor(destino.nodo, url, verificar_certificados)
+            with self._lecturas_cancelables(dejar_de_esperar):
+                tamano = self._tamano_del_servidor(destino.nodo, url, verificar_certificados)
             self._cancelar_si(dejar_de_esperar)
-            comp = self.comprobar(
-                destino, tamano, inv, para_subida=False, permitir_reemplazo=permitir_reemplazo
-            )
+            with self._lecturas_cancelables(dejar_de_esperar):
+                comp = self.comprobar(
+                    destino, tamano, inv, para_subida=False, permitir_reemplazo=permitir_reemplazo
+                )
             via = _VIA_DESCARGAR.get(destino.contenido.value, "")
             error = self._error_de_problemas(comp, destino, via)
             if error is not None:
                 raise error
             self._cancelar_si(dejar_de_esperar)
             # CA-O10.2: nombre libre justo antes de pedir la descarga.
-            if not permitir_reemplazo and self._volid_existente(destino) is not None:
-                raise ErrorProxLaunch(
-                    CodigoError.NOMBRE_YA_EXISTE,
-                    {"storage": destino.storage, "nombre": destino.nombre_archivo},
-                )
+            if not permitir_reemplazo:
+                with self._lecturas_cancelables(dejar_de_esperar):
+                    existente = self._volid_existente(destino)
+                if existente is not None:
+                    raise ErrorProxLaunch(
+                        CodigoError.NOMBRE_YA_EXISTE,
+                        {"storage": destino.storage, "nombre": destino.nombre_archivo},
+                    )
             # QA-M4-01: si el usuario ya dejó de esperar, no se envía el POST (nada quedó).
             self._cancelar_si(dejar_de_esperar)
             tarea = self._cliente.descargar_url(
@@ -698,7 +728,14 @@ class ServicioTransferencias:
             if estado is None or estado.exitstatus != "OK":
                 raise self._error_descarga(url, (estado.exitstatus if estado else None) or "")
             seg.emitir(EstadoTransferencia.VERIFICANDO, tamano or 0, tamano, forzar=True)
-            verificado = self.verificar(destino, tamano)
+            try:
+                with cancelable(dejar_de_esperar):
+                    verificado = self.verificar(destino, tamano)
+            except SubidaCancelada:
+                sin_esperar = self._resultado(
+                    EstadoTransferencia.SIN_ESPERAR, None, None, None, inicio, tarea
+                )
+                return self._cerrar(destino, TipoTransferencia.DESCARGA, tamano, sin_esperar)
             final = dataclasses.replace(
                 verificado, upid=tarea, duracion_s=max(0.0, self._reloj.ahora() - inicio)
             )
@@ -829,8 +866,11 @@ class ServicioTransferencias:
             if detener.is_set():
                 return "detenido", None
             try:
-                estado = self._cliente.estado_tarea(nodo, upid)
+                with cancelable(detener):
+                    estado = self._cliente.estado_tarea(nodo, upid)
                 primer_fallo = None
+            except SubidaCancelada:
+                return "detenido", None
             except ErrorProxLaunch as e:
                 if e.codigo not in CODIGOS_DE_RED:
                     raise
@@ -846,7 +886,11 @@ class ServicioTransferencias:
             if estado.terminada:
                 return "terminada", estado
             if en_ciclo is not None:
-                en_ciclo()
+                try:
+                    with cancelable(detener):
+                        en_ciclo()
+                except SubidaCancelada:
+                    return "detenido", None
             if limite_s is not None and self._reloj.ahora() - inicio > limite_s:
                 return "agotado", None
             self._reloj.dormir(self._intervalo)
@@ -899,7 +943,7 @@ class ServicioTransferencias:
     ) -> ResultadoTransferencia:
         """Convierte un error en resultado (cancelada o fallida); mira el catálogo si hace falta."""
         if error.codigo == CodigoError.TRANSFERENCIA_CANCELADA and _sin_bytes_por_enviar(
-            seg, tipo, tamano, upid
+            seg, tipo, upid, "cuerpo_completo" in error.params
         ):
             # QA-M4-02: la copia sigue en el servidor; no se consulta el catálogo para decir «no».
             sin_esperar = self._resultado(
@@ -907,9 +951,14 @@ class ServicioTransferencias:
             )
             return self._cerrar(destino, tipo, tamano, sin_esperar)
         if error.codigo == CodigoError.TRANSFERENCIA_CANCELADA:
-            quedo = (
-                False if error.params.get("quedo_archivo") == "no" else self._quedo_archivo(destino)
-            )
+            quedo: bool | None = False
+            if error.params.get("quedo_archivo") != "no":
+                # Ya se canceló: si el catálogo no contesta pronto, queda como «desconocido».
+                try:
+                    with cancelable(plazo_s=PLAZO_COMPROBAR_TRAS_CANCELAR_S):
+                        quedo = self._quedo_archivo(destino)
+                except SubidaCancelada:
+                    quedo = None
             error.params["quedo_archivo"] = {True: "si", False: "no", None: "desconocido"}[quedo]
             cancelada = self._resultado(
                 EstadoTransferencia.CANCELADA, None, error, quedo, inicio, upid

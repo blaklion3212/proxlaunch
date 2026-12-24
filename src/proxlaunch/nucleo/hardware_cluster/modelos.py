@@ -14,7 +14,8 @@ from typing import Final
 
 from proxlaunch.nucleo.errores import ErrorProxLaunch
 
-RE_ID_MAPEO: Final = re.compile(r"[A-Za-z0-9._-]{1,64}")  # se usa con fullmatch
+# Se usa con fullmatch. Empieza por alfanumérico: descarta «.», «..» y «-x» (rutas u opciones).
+RE_ID_MAPEO: Final = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 MAX_PCI: Final = 16
 MAX_USB: Final = 5  # P-D17 (tope de dispositivos propios)
 MAX_INDICE_USB: Final = 14  # Proxmox admite usb0..usb13: los índices libres miran los 14

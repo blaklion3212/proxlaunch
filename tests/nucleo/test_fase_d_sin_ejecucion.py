@@ -129,7 +129,10 @@ def test_ca_d1_13_3_en_todo_src_solo_la_huella_tls_usa_socket_y_nadie_usa_subpro
             con_socket.append(ruta.relative_to(RAIZ).as_posix())
         llamadas = {_nombre_llamada(n) for n in ast.walk(_arbol(ruta)) if isinstance(n, ast.Call)}
         assert not llamadas & {"os.system", "os.popen"}, ruta
-    assert set(con_socket) <= {"nucleo/api/huella.py"}
+    # CA-D1.13.3 exige que el asistente de libvirt no use ``socket``; aquí se vigila todo ``src``.
+    # Permitidos: la huella TLS y el transporte HTTP, que desde la 0.10.0 solo cierra el socket de
+    # la conexión de urllib3 para cancelar una subida (QA-M4-09); ninguno abre conexiones nuevas.
+    assert set(con_socket) <= {"nucleo/api/huella.py", "nucleo/api/transporte.py"}
 
 
 # --- Doble dinámico ------------------------------------------------------------------------------

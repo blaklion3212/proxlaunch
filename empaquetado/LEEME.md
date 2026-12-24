@@ -11,6 +11,7 @@ Parte común, de Linux y de Windows.
 | `empaquetado/verificar-todo.sh windows [--iconos-provisionales]` | Lo mismo en la MV de Windows 11 (ya instalada y preparada): herramientas fijadas, calidad, build del `-setup.exe`, instalación silenciosa, humo con escritorio, desinstalación y residuos, sello y `SHA256SUMS`. |
 | `empaquetado/verificar-todo.sh actualizacion-linux` / `actualizacion-windows` `[--version-prueba X.Y.Z]` | Prueba de actualización 0.5.0 → 0.5.1 con datos de usuario (ver «Prueba de actualización»). Exige que el artefacto vigente ya esté verificado y sellado en `dist/`. |
 | `empaquetado/calidad.sh` / `calidad.ps1` | Lockfile con hashes, `ruff`, `mypy`, `pytest -m "not integracion"`, cobertura. |
+| `empaquetado/auditar-cve.sh` / `auditar-cve.ps1` | Opcional, necesita red: audita los lockfiles contra vulnerabilidades conocidas (ver «Auditoría de vulnerabilidades»). |
 | `empaquetado/construir-linux.sh [--iconos-provisionales] [--sin-calidad]` | Construye `dist/proxlaunch_<versión>_amd64.deb` (dentro de Ubuntu 22.04). |
 | `empaquetado/construir-windows.ps1 [-IconosProvisionales] [-SinCalidad]` | Construye `dist\proxlaunch-<versión>-windows-x64-setup.exe` (dentro de la MV de Windows). |
 | `empaquetado/verificar-deb.sh <deb>` / `verificar-windows.ps1` | Verifican el artefacto instalado (dentro de la MV). |
@@ -99,6 +100,29 @@ repositorio (ver la cabecera del script).
 
 `python empaquetado/comun/comprobar_lock.py` comprueba que `empaquetado/requisitos/*.txt` están al día respecto de
 `pyproject.toml`; con `--regenerar` los recompila con `uv pip compile --generate-hashes` (CPython 3.13; Linux y Windows).
+
+## Auditoría de vulnerabilidades (opcional)
+
+`empaquetado/auditar-cve.sh` (`auditar-cve.ps1` en Windows) pasa `pip-audit` por los lockfiles de ejecución, construcción y
+calidad de la plataforma, contra la base de avisos de PyPI. No instala ni modifica nada de lo auditado. **Necesita red.**
+
+```bash
+empaquetado/auditar-cve.sh                          # informa; no bloquea
+empaquetado/auditar-cve.sh --estricto               # falla si no puede auditar o hay un aviso con versión corregida
+PROXLAUNCH_AUDITAR_CVE=1 empaquetado/calidad.sh     # añade el paso a la calidad (o =estricto)
+```
+
+En Windows: `empaquetado\auditar-cve.ps1 [-Estricto]`, o `$env:PROXLAUNCH_AUDITAR_CVE = '1'` antes de `calidad.ps1`.
+
+- Por defecto está **desactivada**. La variable no se envía a las MVs: ejecute la auditoría en un equipo que tenga red.
+- Sin modo estricto, la falta de red se avisa y el script termina bien; una vulnerabilidad se informa sin bloquear. Una
+  alerta sin parche no bloquea ni en modo estricto.
+- Cada ejecución consulta la red (no reutiliza respuestas anteriores) y deja `build/registros/auditoria-cve-<fecha>.txt`
+  (resumen) y un `.json` por lockfile.
+- `pip-audit` está fijado con hashes en `empaquetado/auditoria/` y se instala en `build/venv-auditoria`. Para actualizarlo,
+  cambie la versión en `auditoria.in` y, desde esa carpeta, ejecute una vez por plataforma
+  (`x86_64-manylinux_2_35` para `linux.txt`, `x86_64-pc-windows-msvc` para `windows.txt`):
+  `uv pip compile auditoria.in --generate-hashes --no-build --python-version 3.13 --python-platform <plataforma> -o <archivo>`.
 
 ## Revisión estática
 

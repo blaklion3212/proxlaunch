@@ -5,6 +5,7 @@
 #
 # Uso: empaquetado\calidad.ps1 [-Registro <archivo>]
 #   -Registro  añade la salida a un registro ya iniciado (lo usa construir-windows.ps1).
+# Opcional (necesita red): $env:PROXLAUNCH_AUDITAR_CVE = '1' (o 'estricto') añade la auditoría de CVE (RF-E21b).
 [CmdletBinding()]
 param([string]$Registro = '')
 
@@ -67,6 +68,17 @@ Invoke-Principal {
     Invoke-Paso 'Cobertura global >= 75 %' {
         Invoke-Nativo -Ejecutable $py -Entorno $entorno -Argumentos @(
             '-m', 'coverage', 'report', '--fail-under=75')
+    }
+
+    # Auditoría de CVE: desactivada por defecto (la MV puede no tener salida a la red).
+    $auditar = [string]$env:PROXLAUNCH_AUDITAR_CVE
+    if ($auditar -and $auditar -ne '0') {
+        if (@('1', 'estricto') -notcontains $auditar) { throw 'PROXLAUNCH_AUDITAR_CVE admite 0, 1 o estricto' }
+        Invoke-Paso 'Auditoría de CVE (opcional)' {
+            $global:LASTEXITCODE = 0
+            & (Join-Path $PSScriptRoot 'auditar-cve.ps1') -Estricto:($auditar -eq 'estricto') -Registro $script:Registro
+            if ($LASTEXITCODE -ne 0) { throw "auditar-cve.ps1 terminó con el código $LASTEXITCODE" }
+        }
     }
 
     Write-ResumenTiempos

@@ -1,0 +1,3 @@
+# Herramienta de auditoría de CVE (RF-E21b), versión fijada. No forma parte de la aplicación.
+# Regenerar linux.txt y windows.txt: ver LEEME.md, «Auditoría de vulnerabilidades».
+pip-audit==2.10.1

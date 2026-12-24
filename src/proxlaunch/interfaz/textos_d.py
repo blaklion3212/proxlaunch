@@ -23,7 +23,6 @@ from proxlaunch.nucleo.arquitectura.modelos import Arquitectura
 from proxlaunch.nucleo.arquitectura.perfil import CambioArquitectura
 from proxlaunch.nucleo.errores import CodigoError, ErrorProxLaunch
 from proxlaunch.nucleo.hardware_cluster.modelos import (
-    RE_ID_MAPEO,
     AsignacionPCI,
     AsignacionUSB,
     HardwareCluster,
@@ -41,7 +40,13 @@ if TYPE_CHECKING:
     from proxlaunch.nucleo.libvirt.correspondencias import EstadoFila
 
 # Usuario de ejemplo cuando no se conoce el real o no es seguro ponerlo en una orden.
-_RE_USUARIO_SEGURO = re.compile(r"[A-Za-z0-9._@+-]{1,128}")
+# Más estrictas que ``RE_ID_MAPEO`` (que sirve para leer datos del servidor): dentro de una orden
+# nada puede empezar por «-» o «.» ni contener «..».
+_RE_USUARIO_SEGURO = re.compile(
+    r"(?!.*\.\.)(?=.{1,128}\Z)[A-Za-z0-9][A-Za-z0-9._@+-]*@[A-Za-z0-9][A-Za-z0-9._-]*"
+)
+_RE_ID_ORDEN = re.compile(r"(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+_RE_ID_TOKEN = re.compile(r"(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 
 
 class _Seguro(dict[str, str]):
@@ -1293,48 +1298,168 @@ def texto_estado_fila_d(estado: EstadoVia) -> str:
 
 
 def _usuario_seguro(usuario: str) -> str:
-    """El usuario tal cual si es seguro dentro de una orden; si no, un marcador."""
-    if _RE_USUARIO_SEGURO.fullmatch(usuario):
-        return usuario
+    """``usuario@realm`` (sin el token) si es seguro dentro de una orden; si no, un marcador."""
+    base = usuario.partition("!")[0]
+    if _RE_USUARIO_SEGURO.fullmatch(base):
+        return base
     return "usuario@pve"
+
+
+def _token_seguro(usuario: str) -> str | None:
+    """``usuario@realm!nombre`` si se conectó con un token y todo es seguro; si no, ``None``.
+
+    Es el identificador del token, nunca su secreto."""
+    base, separador, token = usuario.partition("!")
+    if not separador or not _RE_USUARIO_SEGURO.fullmatch(base):
+        return None
+    return usuario if _RE_ID_TOKEN.fullmatch(token) else None
+
+
+def _orden(ruta: str, opcion: str, quien: str) -> str:
+    return f"pveum acl modify {ruta} --roles PVEMappingUser {opcion} {quien}"
+
+
+def _ordenes_admin(usuario: str, *rutas: str) -> tuple[str, ...]:
+    """Las órdenes para copiar: las del usuario y, con token, también las del token. Vacío si el
+    usuario no es seguro (no se copian marcadores)."""
+    base = usuario.partition("!")[0]
+    if not _RE_USUARIO_SEGURO.fullmatch(base):
+        return ()
+    ordenes = [_orden(ruta, "--users", base) for ruta in rutas]
+    token = _token_seguro(usuario)
+    if token is not None:
+        ordenes += [_orden(ruta, "--tokens", token) for ruta in rutas]
+    return tuple(ordenes)
+
+
+def _con_token(texto: str, usuario: str, *rutas: str) -> str:
+    """Añade a ``texto`` las órdenes del token, si se conectó con uno (separación de
+    privilegios: el permiso del usuario no basta)."""
+    token = _token_seguro(usuario)
+    if token is None:
+        return texto
+    ordenes = "; ".join(_orden(ruta, "--tokens", token) for ruta in rutas)
+    if len(rutas) == 1:
+        frase = QCoreApplication.translate(
+            "TextosD",
+            "Si el token tiene la separación de privilegios activada, hace falta también la "
+            "segunda orden: {ordenes}.",
+        )
+    else:
+        frase = QCoreApplication.translate(
+            "TextosD",
+            "Si el token tiene la separación de privilegios activada, hacen falta también las "
+            "órdenes del token: {ordenes}.",
+        )
+    return f"{texto} {frase.format(ordenes=ordenes)}"
 
 
 def texto_admin_mapeo(tipo: TipoMapeo, id_mapeo: str, usuario: str) -> str:
     """Qué pedir al administrador para usar un mapeo (RF-D5.2): la orden con ejemplo.
 
-    ``id_mapeo`` y ``usuario`` van dentro de una orden: solo se ponen si son seguros."""
-    id_ok = id_mapeo if RE_ID_MAPEO.fullmatch(id_mapeo) else "<mapeo>"
+    ``id_mapeo`` y ``usuario`` (el de la conexión, con ``!token`` si lo hay) van dentro de una
+    orden: solo se ponen si son seguros."""
+    id_ok = id_mapeo if _RE_ID_ORDEN.fullmatch(id_mapeo) else "<mapeo>"
     usuario_ok = _usuario_seguro(usuario)
     ruta = f"/mapping/{tipo.value}/{id_ok}"
-    return QCoreApplication.translate(
+    texto = QCoreApplication.translate(
         "TextosD",
         "Para que {usuario} pueda usar el mapeo «{mapeo}», el administrador ejecuta en un "
         "servidor de Proxmox: pveum acl modify {ruta} --roles PVEMappingUser --users {usuario}. "
-        "Para todos los mapeos de este tipo: /mapping/{tipo}; para todos los del clúster: "
-        "/mapping.",
+        "Para todos los mapeos de este tipo: /mapping/{tipo}.",
     ).format(usuario=usuario_ok, mapeo=id_ok, ruta=ruta, tipo=tipo.value)
+    return _con_token(texto, usuario, ruta)
 
 
-def texto_admin_cpu(nombre: str, usuario: str, *, por_mapeo: bool) -> str:
+def texto_admin_cpu(nombre: str, usuario: str, *, por_mapeo: bool, falta: str = "Sys.Audit") -> str:
     """Qué pedir al administrador para usar una CPU personalizada (RF-D5.2).
 
-    ``por_mapeo`` es Proxmox 9.2 (permiso sobre ``/mapping/cpu``); antes basta ``Sys.Audit``."""
+    ``por_mapeo`` es Proxmox 9.2 (permiso sobre ``/mapping/cpu``); antes hacen falta
+    ``Sys.Audit`` y ``VM.Config.CPU``, y ``falta`` dice cuál pedir."""
     usuario_ok = _usuario_seguro(usuario)
     simple = nombre.removeprefix("custom-")
-    if not RE_ID_MAPEO.fullmatch(simple):
+    seguro = _RE_ID_ORDEN.fullmatch(simple) is not None
+    if not seguro:
         simple = "<modelo>"
     if por_mapeo:
-        return QCoreApplication.translate(
+        # El nombre del servidor no se muestra crudo: solo el validado, con su prefijo.
+        prefijo = "custom-" if nombre.startswith("custom-") else ""
+        cpu = f"{prefijo}{simple}" if seguro else simple
+        ruta = f"/mapping/cpu/{simple}"
+        texto = QCoreApplication.translate(
             "TextosD",
             "Para que {usuario} pueda usar la CPU personalizada «{cpu}», el administrador "
             "ejecuta en un servidor de Proxmox: pveum acl modify /mapping/cpu/{simple} --roles "
             "PVEMappingUser --users {usuario}.",
-        ).format(usuario=usuario_ok, cpu=nombre, simple=simple)
+        ).format(usuario=usuario_ok, cpu=cpu, simple=simple)
+        return _con_token(texto, usuario, ruta)
+    if falta == "VM.Config.CPU":
+        return QCoreApplication.translate(
+            "TextosD",
+            "Para que {usuario} pueda usar CPUs personalizadas, necesita el permiso "
+            "«VM.Config.CPU» en /vms (por ejemplo, el rol PVEVMAdmin en /vms).",
+        ).format(usuario=usuario_ok)
     return QCoreApplication.translate(
         "TextosD",
         "Para que {usuario} pueda usar CPUs personalizadas, necesita el permiso «Sys.Audit» "
         "en /nodes (por ejemplo, el rol PVEAuditor en /).",
     ).format(usuario=usuario_ok)
+
+
+def orden_admin_mapeo(tipo: TipoMapeo, id_mapeo: str, usuario: str) -> tuple[str, ...]:
+    """Las órdenes de :func:`texto_admin_mapeo`; vacío si algún valor no es seguro."""
+    if not _RE_ID_ORDEN.fullmatch(id_mapeo):
+        return ()
+    return _ordenes_admin(usuario, f"/mapping/{tipo.value}/{id_mapeo}")
+
+
+def orden_admin_cpu(nombre: str, usuario: str, *, por_mapeo: bool) -> tuple[str, ...]:
+    """Las órdenes de :func:`texto_admin_cpu`; antes de 9.2 no hay orden que copiar."""
+    simple = nombre.removeprefix("custom-")
+    if not por_mapeo or not _RE_ID_ORDEN.fullmatch(simple):
+        return ()
+    return _ordenes_admin(usuario, f"/mapping/cpu/{simple}")
+
+
+_RUTAS_TODOS_LOS_MAPEOS = tuple(f"/mapping/{tipo.value}" for tipo in TipoMapeo)
+
+
+def texto_admin_mapeos_todos(usuario: str) -> str:
+    """Qué pedir sin ningún permiso de mapeo (no se conoce ningún identificador)."""
+    texto = QCoreApplication.translate(
+        "TextosD",
+        "Para que {usuario} pueda usar los mapeos del clúster, el administrador ejecuta en un "
+        "servidor de Proxmox: pveum acl modify /mapping/pci --roles PVEMappingUser --users "
+        "{usuario}; y pveum acl modify /mapping/usb --roles PVEMappingUser --users {usuario}. "
+        "Para dar solo uno: /mapping/pci/<mapeo> o /mapping/usb/<mapeo>.",
+    ).format(usuario=_usuario_seguro(usuario))
+    return _con_token(texto, usuario, *_RUTAS_TODOS_LOS_MAPEOS)
+
+
+def orden_admin_mapeos_todos(usuario: str) -> tuple[str, ...]:
+    return _ordenes_admin(usuario, *_RUTAS_TODOS_LOS_MAPEOS)
+
+
+def texto_admin_cpus_todas(usuario: str) -> str:
+    """Qué pedir en 9.2 sin permiso sobre ningún modelo de CPU (no se conoce su nombre)."""
+    texto = QCoreApplication.translate(
+        "TextosD",
+        "Para que {usuario} pueda usar las CPUs personalizadas, el administrador ejecuta en un "
+        "servidor de Proxmox: pveum acl modify /mapping/cpu --roles PVEMappingUser --users "
+        "{usuario}. Para dar solo un modelo: /mapping/cpu/<modelo>.",
+    ).format(usuario=_usuario_seguro(usuario))
+    return _con_token(texto, usuario, "/mapping/cpu")
+
+
+def orden_admin_cpus_todas(usuario: str) -> tuple[str, ...]:
+    return _ordenes_admin(usuario, "/mapping/cpu")
+
+
+def texto_admin_mas_mapeos(n: int) -> str:
+    """Cuando hay más mapeos sin permiso de los que se detallan."""
+    return QCoreApplication.translate(
+        "TextosD", "Hay más mapeos sin permiso ({n}); «Copiar las órdenes» las incluye todas."
+    ).format(n=n)
 
 
 def texto_explicacion_fila_d(via: str, estado: EstadoVia) -> str:
@@ -1358,8 +1483,8 @@ def texto_explicacion_fila_d(via: str, estado: EstadoVia) -> str:
             "TextosD",
             "Falta el permiso Mapping.Use en los mapeos. Para un mapeo PCI el administrador "
             "ejecuta: pveum acl modify /mapping/pci/<mapeo> --roles PVEMappingUser --users "
-            "<usuario>; para uno USB, /mapping/usb/<mapeo>; para todos los del clúster, "
-            "/mapping.",
+            "<usuario>; para uno USB, /mapping/usb/<mapeo>; para todos los de un tipo, "
+            "/mapping/pci o /mapping/usb.",
         )
     if via == Via.CPU_PERSONALIZADA:
         if estado.params.get("ruta", "").startswith("/mapping/cpu"):

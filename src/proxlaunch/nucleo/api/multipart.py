@@ -86,6 +86,7 @@ class CuerpoMultipart:
         self._cancelado = cancelado
         self._al_leer = al_leer
         self._enviados = 0
+        self._completo = False
         marca = b"--" + self._frontera.encode("ascii")
         cabecera = bytearray()
         for nombre, valor in campos.items():
@@ -126,12 +127,18 @@ class CuerpoMultipart:
         """Bytes del archivo entregados al socket hasta ahora (sin contar cabeceras)."""
         return self._enviados
 
+    @property
+    def completo(self) -> bool:
+        """``True`` solo cuando se envió TODO el cuerpo, incluido el cierre multiparte."""
+        return self._completo
+
     def _comprobar_cancelacion(self) -> None:
         if self._cancelado is not None and self._cancelado.is_set():
             raise SubidaCancelada
 
     def __iter__(self) -> Iterator[bytes]:
         self._enviados = 0
+        self._completo = False
         self._comprobar_cancelacion()
         yield self._cabecera
         restante = self._parte.tamano
@@ -161,3 +168,5 @@ class CuerpoMultipart:
                     self._al_progresar(self._enviados, self._parte.tamano)
         self._comprobar_cancelacion()
         yield self._cierre
+        # Solo se llega aquí cuando quien envía pide el siguiente trozo: el cierre ya salió.
+        self._completo = True
