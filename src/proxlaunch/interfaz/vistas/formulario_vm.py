@@ -298,6 +298,10 @@ class FormularioVM(QWidget):
     def _registrar_avanzado(self, w: QWidget, condicion: Callable[[], bool] | None = None) -> None:
         self._avanzados.append((w, condicion or (lambda: True)))
 
+    def _origen_con_so(self) -> bool:
+        """El origen instala o importa un sistema (ISO o disco importado)."""
+        return self.selector_origen.origen in (OrigenSO.ISO, OrigenSO.IMPORTAR_DISCO)
+
     def _construir_general(self, capa: QVBoxLayout) -> None:
         g = self._grupo(self.tr("General"), capa)
         self._caja_general = g.parentWidget()
@@ -614,8 +618,10 @@ class FormularioVM(QWidget):
         self.chk_agente = QCheckBox()
         self.chk_agente.setAccessibleName(self.tr("Agente de QEMU"))
         self.fila_agente = FilaCampo(self.tr("Agente de QEMU"), self.chk_agente)
-        self._registrar_avanzado(self.fila_tpm)
-        self._registrar_avanzado(self.fila_agente)
+        # Solo se envían con ISO o disco importado (constructor_peticion, ``con_origen``): con disco
+        # vacío o clon no se muestran, para que no parezca que se aplican.
+        self._registrar_avanzado(self.fila_tpm, self._origen_con_so)
+        self._registrar_avanzado(self.fila_agente, self._origen_con_so)
         g.addWidget(self.fila_firmware)
         g.addWidget(self.fila_efi)
         g.addWidget(self.fila_tpm)
@@ -2182,6 +2188,7 @@ class FormularioVM(QWidget):
         self.chk_sin_disco.setEnabled(not importar)
         self.tabla_discos.establecer_primero_importado(importar)
         self._reaplicar_disponibilidad()  # las notas de un clon no piden VM.Config.Options
+        self._aplicar_modo()  # TPM y agente dependen del origen
 
     def _al_cambiar_sin_disco(self, _marcado: bool) -> None:
         if self._ocupado:

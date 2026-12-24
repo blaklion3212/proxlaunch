@@ -129,6 +129,7 @@ sale del escenario ficticio de `tests/interfaz/capturas_guia/escenario.py`.
 | `93-resumen-fase-d.png` | **Resumen** de una máquina importada de libvirt: hardware del clúster, tipo de máquina q35, MAC conservada y discos importados |
 | `94-resumen-zfs-sin-sparse.png` | **Resumen** de una máquina con UEFI en el almacenamiento `zfs-datos` (ZFS sin `sparse`): sección **Ocupación de los discos**, aviso con la orden `pvesm set zfs-datos --sparse 1`, la casilla de confirmación y **Crear máquina** desactivado |
 | `95-informe-reservas-zfs.png` | Bloque **Discos que reservan todo su tamaño** del informe: dos máquinas con sus órdenes `zfs set refreservation=none tanque/vmdata/…` y botón **Copiar** cada una, la orden `pvesm set` y **Copiar todas** |
+| `96-orden-admin-mapeos.png` | Sección **Hardware del clúster** con conexión por token (`ana@pve!lab`) y los mapeos `gpu-ejemplo` y `llave-ejemplo` sin permiso: órdenes `pveum` con `--users` y `--tokens` y botón **Copiar las órdenes** |
 
 ## Detalles de contenido
 
@@ -162,5 +163,6 @@ sale del escenario ficticio de `tests/interfaz/capturas_guia/escenario.py`.
   `llave-ejemplo` y las CPU `custom-ejemplo` y `custom-laboratorio` (`inventario_guia_fase_d` e `info_hardware_guia`).
 - `94` y `95` no usan el clúster `demo`: son el panel **Resumen** y el bloque del informe solos, con datos inventados
   (almacenamiento `zfs-datos`, pool `tanque/vmdata`, máquinas `srv-web-01` y `srv-web-02` con VMID 120 y 121).
+- `96` es la sección **Hardware del clúster** sola, con mapeos inventados (`gpu-libre` es el único con permiso).
 - `90` compone la ventana con el desplegable abierto (el desplegable es una ventana propia); `91` es la ventana
   completa (2550 px de alto) con el nodo elegido a mano.

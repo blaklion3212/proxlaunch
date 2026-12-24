@@ -64,7 +64,11 @@ from proxlaunch.nucleo.firewall.modelos import (
 from proxlaunch.nucleo.hardware_cluster.modelos import (
     AsignacionPCI,
     AsignacionUSB,
+    EntradaMapeo,
     HardwareCluster,
+    InfoHardwareCluster,
+    Mapeo,
+    TipoMapeo,
 )
 from proxlaunch.nucleo.lote.modelos import (
     CandidatoRollback,
@@ -2247,3 +2251,43 @@ def test_95_informe_reservas_zfs(qtbot, guardar):
     qtbot.waitExposed(p)
     qtbot.wait(200)
     guardar(p, "95-informe-reservas-zfs")
+
+
+# --- 11. Versión 0.10.0: la orden para el administrador ---------------------------------------
+
+
+def test_96_orden_admin_mapeos(qtbot, guardar):
+    """«Hardware del clúster» con mapeos sin permiso y conexión por token, con ids ficticios."""
+    from proxlaunch.interfaz.vistas.seccion_hardware_cluster import SeccionHardwareCluster
+
+    info = InfoHardwareCluster(
+        mapeos=tuple(
+            Mapeo(tipo, mapeo, "", (EntradaMapeo("pve1"),))
+            for tipo, mapeo in (
+                (TipoMapeo.PCI, "gpu-ejemplo"),
+                (TipoMapeo.PCI, "gpu-libre"),
+                (TipoMapeo.USB, "llave-ejemplo"),
+            )
+        )
+    )
+    # Con permiso sobre un mapeo la sección sigue activa; a los otros dos les falta.
+    permisos = PermisosEfectivos(rutas={"/mapping/pci/gpu-libre": {"Mapping.Use": 1}})
+    s = SeccionHardwareCluster()
+    qtbot.addWidget(s)
+    s.setMinimumWidth(900)
+    s.chk_activar.setChecked(True)
+    s.establecer_info(info, permisos)
+    s.establecer_usuario("ana@pve!lab", permisos)
+    s.show()
+    qtbot.waitExposed(s)
+    qtbot.wait(100)
+    # El texto se parte en líneas: el alto se ajusta al ancho final para que no se recorte.
+    s.resize(900, s.layout().totalHeightForWidth(900))
+    qtbot.wait(200)
+
+    bloque = s.bloque_admin
+    assert bloque.isVisibleTo(s)
+    assert "--users ana@pve" in bloque.texto.text()
+    assert "--tokens ana@pve!lab" in bloque.texto.text()
+    assert bloque.boton_copiar.text() == "Copiar las órdenes"
+    guardar(s, "96-orden-admin-mapeos")

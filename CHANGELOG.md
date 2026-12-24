@@ -7,6 +7,8 @@ Todos los cambios de ProxLaunch que afectan a quien usa la aplicación se anotan
 
 ## [Sin publicar]
 
+## [0.10.0] - 2026-12-24
+
 ### Añadido
 
 - Cuando falta un permiso para usar un mapeo de hardware (PCI o USB) o una CPU personalizada, el formulario muestra la
@@ -25,6 +27,8 @@ Todos los cambios de ProxLaunch que afectan a quien usa la aplicación se anotan
 - Cancelar una subida de archivo surte efecto en menos de un segundo, también mientras se conecta o se espera la
   respuesta del servidor (antes podía tardar hasta dos minutos).
 - Si se cancela una subida antes de terminar de enviarla, ProxLaunch ya no dice que la copia quedó en el servidor.
+- En el modo avanzado ya no se ofrecen las casillas «TPM 2.0» y «Agente de QEMU» con el origen «disco vacío», en el
+  que no se aplican.
 
 ## [0.9.2] - 2026-12-13
 
@@ -142,7 +146,8 @@ Todos los cambios de ProxLaunch que afectan a quien usa la aplicación se anotan
 - Origen del sistema operativo: instalar desde ISO, usar un disco existente o copiar una plantilla.
 - Guía de usuario.
 
-[Sin publicar]: https://github.com/blaklion3212/proxlaunch/compare/v0.9.2...HEAD
+[Sin publicar]: https://github.com/blaklion3212/proxlaunch/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/blaklion3212/proxlaunch/compare/v0.9.2...v0.10.0
 [0.9.2]: https://github.com/blaklion3212/proxlaunch/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/blaklion3212/proxlaunch/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/blaklion3212/proxlaunch/compare/v0.8.0...v0.9.0

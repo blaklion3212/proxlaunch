@@ -315,3 +315,17 @@ def test_ca_o05_5_usar_storage_mv_cambia_los_discos_que_usaban_el_de_partida(qtb
     assert f.configuracion().discos[0].storage == "datos"
     f.usar_storage_mv("local-lvm")
     assert f.configuracion().discos[0].storage == "local-lvm"
+
+
+@pytest.mark.parametrize("origen", [OrigenSO.DISCO_VACIO, OrigenSO.CLONAR_PLANTILLA])
+def test_v0100_tpm_y_agente_no_se_ofrecen_si_el_origen_no_los_envia(formulario, origen):
+    # Con disco vacío o clon la petición no lleva tpmstate0 ni agent: las casillas no se muestran.
+    formulario.establecer_modo(True)
+    marcar(formulario, OrigenSO.ISO)
+    elegir_so(formulario, TipoSO.WINDOWS_11)
+    assert formulario.fila_tpm.isVisible()
+    marcar(formulario, origen)
+    assert not formulario.fila_tpm.isVisible()
+    assert not formulario.fila_agente.isVisible()
+    marcar(formulario, OrigenSO.ISO)
+    assert formulario.fila_tpm.isVisible() and formulario.fila_agente.isVisible()

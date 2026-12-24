@@ -47,7 +47,7 @@ Por defecto todas las máquinas se crean **detenidas**: solo se encienden si mar
 nunca instala el sistema operativo por ti (con un ISO, la instalación la terminas tú desde la consola de Proxmox).
 
 > **Qué se ha verificado.** ProxLaunch se probó contra un Proxmox VE 9.2 real y, para la versión 0.9.1 (discos thin y
-> soporte de la 9.3), contra un Proxmox VE 9.3 real, siempre con un servidor individual. Los clústeres de varios nodos (incluido el reparto de un lote entre nodos), Proxmox 8.x
+> soporte de la 9.3), contra un Proxmox VE 9.3 real, siempre con un servidor individual. Las novedades de la 0.10.0 (las órdenes para el administrador, también con un token con separación de privilegios, y cancelar una subida) se probaron contra un Proxmox VE 9.3.1 real. Los clústeres de varios nodos (incluido el reparto de un lote entre nodos), Proxmox 8.x
 > (incluida la importación de discos en 8.4 o superior) solo se verificaron con respuestas simuladas, y la
 > instalación de Windows no se probó con un ISO de Windows real (las pruebas usaron Linux). Las opciones de la máquina de
 > la versión 0.6 (encender, notas, etiquetas, pool, protección, MTU y límite, y el Deshacer con apagado y desprotección) se
@@ -2829,6 +2829,8 @@ pveum acl modify /mapping/pci/gpu-ejemplo --roles PVEMappingUser --tokens ana@pv
 La segunda hace falta si el token tiene la separación de privilegios activada. Ni el texto ni lo que se copia incluyen nunca el
 **secreto** del token, solo su identificador.
 
+![Grupo «Hardware del clúster» en una conexión con el token «ana@pve!lab»: debajo de los botones, el aviso para los mapeos sin permiso «gpu-ejemplo» y «llave-ejemplo», con las órdenes pveum con --users y --tokens, y el botón «Copiar las órdenes».](img/96-orden-admin-mapeos.png)
+
 **Varios mapeos sin permiso.** El bloque detalla como mucho **3 mapeos**. Si hay más, añade «Hay más mapeos sin permiso (N);
 «Copiar las órdenes» las incluye todas.», donde N es el número de los que no se detallan. El botón copia las órdenes de todos:
 primero, para cada mapeo, la de `--users` y, si usas token, la de `--tokens`.
@@ -4830,6 +4832,7 @@ opciones.
 | Servidor ARM64 (experimental) | Elegir un nodo ARM64 | [91](img/91-nodo-arm64-experimental.png) | Ver la marca «experimental» y los valores adaptados | [Servidores ARM64](#servidores-arm64-experimental) |
 | **Qué puedo hacer en este servidor** con las filas de la 0.9 | **Ayuda > Qué puedo hacer en este servidor…** | [92](img/92-capacidades-fase-d.png) | Saber si puedes usar ARM, mapeos y CPU personalizadas | [Qué necesita tu cuenta](#qué-necesita-tu-cuenta) |
 | Resumen con lo nuevo de la 0.9 | **Crear máquina** / **Ver resumen** | [93](img/93-resumen-fase-d.png) | Ver discos importados, MAC, hardware y CPU | [El resumen](#el-resumen-con-lo-nuevo-de-la-versión-09) |
+| La orden para el administrador (mapeos sin permiso) | Grupo **Hardware del clúster**, cuando falta `Mapping.Use` | [96](img/96-orden-admin-mapeos.png) | Copiar las órdenes `pveum` para pasárselas al administrador | [La orden para el administrador](#la-orden-para-el-administrador) |
 
 ### Menús
 
