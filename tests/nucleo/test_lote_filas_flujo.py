@@ -379,8 +379,21 @@ def test_el_perfil_predeterminado_produce_el_mismo_post_que_la_configuracion_por
             )
         )
         banco.ejecutar(plan, ControlAutomatico("continuar"))
-        cuerpos.append(dict(banco.cluster.cuerpos_post))
+        cuerpos.append(sin_fecha(banco.cluster.cuerpos_post))
     assert cuerpos[0] == cuerpos[1] and set(cuerpos[0]) == {100, 101}
+
+
+def sin_fecha(cuerpos: dict) -> dict:
+    """Quita la línea «- Fecha:» de las notas: lleva segundos y las dos ejecuciones pueden caer
+    en segundos distintos (prueba inestable en máquinas lentas)."""
+    limpio = {}
+    for vmid, cuerpo in cuerpos.items():
+        c = dict(cuerpo)
+        if "description" in c:
+            lineas = c["description"].split("\n")
+            c["description"] = "\n".join(x for x in lineas if not x.startswith("- Fecha:"))
+        limpio[vmid] = c
+    return limpio
 
 
 def test_una_fila_con_el_hardware_del_perfil_predeterminado_da_el_mismo_post_que_un_lote_homogeneo():  # noqa: E501
@@ -400,7 +413,7 @@ def test_una_fila_con_el_hardware_del_perfil_predeterminado_da_el_mismo_post_que
     ]
     por_filas = banco_f.planificar(definicion_filas(filas, vmid_inicial=100))
     banco_f.ejecutar(por_filas, ControlAutomatico("continuar"))
-    assert dict(banco_f.cluster.cuerpos_post) == dict(banco_h.cluster.cuerpos_post)
+    assert sin_fecha(banco_f.cluster.cuerpos_post) == sin_fecha(banco_h.cluster.cuerpos_post)
     assert [(e.nombre, e.vmid, e.nodo) for e in por_filas.elementos] == [
         (e.nombre, e.vmid, e.nodo) for e in homogeneo.elementos
     ]
